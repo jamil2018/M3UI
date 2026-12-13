@@ -179,6 +179,7 @@ export function PressableShell({
           pressedOpacity={pressedStateOpacity}
           style={{
             display: 'inline-flex',
+            overflow: 'visible',
             width: '100%',
             height: '100%',
             borderRadius: 'inherit',

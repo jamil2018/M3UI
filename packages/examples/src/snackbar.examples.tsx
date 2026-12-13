@@ -2,16 +2,22 @@ import { Button, Snackbar, useSnackbar } from '@m3ui/react';
 import type { ComponentExampleDefinition } from './types';
 
 function SnackbarTrigger() {
-  const { show } = useSnackbar();
+  const { show, close } = useSnackbar();
   return (
     <Button
       variant="filled"
-      onClick={() =>
-        show({
+      onClick={() => {
+        const id = show({
           message: 'Changes saved',
-          action: { label: 'Undo', onClick: () => undefined },
-        })
-      }
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              close(id);
+              show({ message: 'Changes undone' });
+            },
+          },
+        });
+      }}
     >
       Show snackbar
     </Button>

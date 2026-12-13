@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Ref, type RefCallback } from 'react';
-import { prefersReducedMotion } from '@m3ui/motion';
+import { usePrefersReducedMotion } from './use-reduced-motion.js';
 
 export interface PopupWaapiOptions {
   onOpen: (signal: AbortSignal) => Animation[];
@@ -13,12 +13,13 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
 
 /** Wires abortable WAAPI to Base UI lifecycle attributes without moving the portal. */
 export function usePopupWaapiAnimation(options: PopupWaapiOptions): RefCallback<HTMLElement> {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const [node, setNode] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!node) return;
+    if (!node || prefersReducedMotion) return;
     let phase: 'opening' | 'open' | 'closing' | 'idle' = 'idle';
     let controller: AbortController | undefined;
     let animations: Animation[] = [];
@@ -32,7 +33,7 @@ export function usePopupWaapiAnimation(options: PopupWaapiOptions): RefCallback<
       const task = new AbortController();
       controller = task;
       phase = opening ? 'opening' : 'closing';
-      if (!prefersReducedMotion() && typeof node.animate === 'function') {
+      if (typeof node.animate === 'function') {
         animations = (opening ? optionsRef.current.onOpen : optionsRef.current.onClose)(
           task.signal,
         );
@@ -59,23 +60,12 @@ export function usePopupWaapiAnimation(options: PopupWaapiOptions): RefCallback<
       attributes: true,
       attributeFilter: ['data-open', 'data-closed', 'data-ending-style'],
     });
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotionChange = () => {
-      if (!media.matches) return;
-      cancel();
-      phase =
-        node.hasAttribute('data-closed') || node.hasAttribute('data-ending-style')
-          ? 'idle'
-          : 'open';
-    };
-    media.addEventListener('change', onMotionChange);
     synchronize();
     return () => {
       observer.disconnect();
-      media.removeEventListener('change', onMotionChange);
       cancel();
     };
-  }, [node]);
+  }, [node, prefersReducedMotion]);
 
   return useCallback((element: HTMLElement | null) => {
     setNode(element);

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { springs } from '@m3ui/motion';
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { compVar, typeStyle } from '../lib/token-utils.js';
 import { useRegisterInset } from '../lib/inset-context.js';
 import { PressableShell } from '../lib/pressable-shell.js';
@@ -39,7 +39,6 @@ export function NavigationBar({
     throw new RangeError('NavigationBar requires 3–5 destinations');
   }
 
-  const navId = useId();
   const [internal, setInternal] = useState(defaultValue ?? destinations[0]?.value ?? '');
   const active = controlled ?? internal;
 
@@ -84,7 +83,6 @@ export function NavigationBar({
             active={isActive}
             iconOnly={iconOnly}
             itemLayout={itemLayout}
-            layoutId={`${navId}-indicator`}
             onSelect={() => {
               select(dest.value);
             }}
@@ -100,7 +98,6 @@ interface NavigationBarItemProps {
   active: boolean;
   iconOnly: boolean;
   itemLayout: 'vertical' | 'horizontal';
-  layoutId: string;
   onSelect: () => void;
 }
 
@@ -109,7 +106,6 @@ function NavigationBarItem({
   active,
   iconOnly,
   itemLayout,
-  layoutId,
   onSelect,
 }: NavigationBarItemProps) {
   const vertical = itemLayout === 'vertical';
@@ -153,7 +149,7 @@ function NavigationBarItem({
       shapeRound={compVar('navigation-bar', 'item-active-indicator-shape')}
       shapeSquare={compVar('navigation-bar', 'item-active-indicator-shape')}
       pressedShape={compVar('navigation-bar', 'item-active-indicator-shape')}
-      style={{ flex: 1, position: 'relative' }}
+      style={{ flex: 1, minWidth: 0, position: 'relative' }}
     >
       <button
         type="button"
@@ -167,7 +163,7 @@ function NavigationBarItem({
           gap: iconOnly ? 0 : compVar('navigation-bar', 'item-active-indicator-icon-label-space'),
           width: '100%',
           height: '100%',
-          paddingBlock: compVar('list', 'item-top-space'),
+          padding: 0,
           border: 'none',
           background: 'transparent',
           cursor: 'pointer',
@@ -177,10 +173,11 @@ function NavigationBarItem({
             : compVar('navigation-bar', 'item-inactive-label-text-color'),
         }}
       >
-        {!vertical && active && (
+        {!vertical && (
           <motion.span
-            layoutId={layoutId}
-            transition={springs.fastSpatial}
+            initial={false}
+            animate={{ scaleX: active ? 1 : 0.65, opacity: active ? 1 : 0 }}
+            transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
             style={indicatorStyle}
             aria-hidden
           />
@@ -191,6 +188,7 @@ function NavigationBarItem({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexShrink: 0,
             width: vertical
               ? compVar('navigation-bar-vertical-item', 'active-indicator-width')
               : iconStyle.width,
@@ -200,10 +198,11 @@ function NavigationBarItem({
             borderRadius: compVar('navigation-bar', 'item-active-indicator-shape'),
           }}
         >
-          {vertical && active && (
+          {vertical && (
             <motion.span
-              layoutId={layoutId}
-              transition={springs.fastSpatial}
+              initial={false}
+              animate={{ scaleX: active ? 1 : 0.65, opacity: active ? 1 : 0 }}
+              transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
               style={indicatorStyle}
               aria-hidden
             />
@@ -225,6 +224,10 @@ function NavigationBarItem({
           <span
             style={{
               ...typeStyle('label-medium'),
+              maxWidth: '100%',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
               ...(iconOnly
                 ? {
                     position: 'absolute',

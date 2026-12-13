@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Autocomplete,
   SearchBar,
@@ -19,7 +20,15 @@ function AutocompleteExample() {
 }
 
 function SearchExample() {
-  return <SearchBar placeholder="Search photos" />;
+  const [query, setQuery] = useState<string>();
+  return (
+    <>
+      <SearchBar placeholder="Search photos" onSearch={setQuery} />
+      {query !== undefined && (
+        <p role="status">{query ? `Searching photos for “${query}”` : 'Enter a search term'}</p>
+      )}
+    </>
+  );
 }
 
 function SegmentedButtonExample() {

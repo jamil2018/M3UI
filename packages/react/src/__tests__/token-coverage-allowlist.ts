@@ -345,7 +345,7 @@ export const TOKEN_ALLOWLIST: TokenAllowlistEntry[] = [
   },
   {
     pattern: /chips-(avatar|height|label-text|trailing-icon)/,
-    reason: 'Chip set container uses list segmented-gap; chips-* layout tokens are Compose chip-group spec',
+    reason: 'Chip variants use their individual layout tokens for avatars, labels and icons',
   },
   {
     pattern: /slider-active-(handle|track)/,

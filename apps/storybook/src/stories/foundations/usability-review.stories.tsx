@@ -76,17 +76,13 @@ function UsabilityReview() {
           Choose filters
         </SideSheet>
       </div>
-      {drawer && (
-        <NavigationDrawer
-          variant="modal"
-          open
-          onOpenChange={setDrawer}
-          sections={[{ items: destinations }]}
-        />
-      )}
-      {rail && (
-        <NavigationRail mode="modal" open onOpenChange={setRail} destinations={destinations} />
-      )}
+      <NavigationDrawer
+        variant="modal"
+        open={drawer}
+        onOpenChange={setDrawer}
+        sections={[{ items: destinations }]}
+      />
+      <NavigationRail mode="modal" open={rail} onOpenChange={setRail} destinations={destinations} />
     </main>
   );
 }
@@ -131,8 +127,9 @@ function CompositionReview() {
         ]}
       />
       <Card interactive onClick={() => setAction('Card')}>
-        <div style={{ padding: 20 }}>
-          Open card <Button onClick={() => setAction('Secondary')}>Secondary action</Button>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, padding: 20 }}>
+          Open card
+          <Button onClick={() => setAction('Secondary')}>Secondary action</Button>
         </div>
       </Card>
       <List>

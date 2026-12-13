@@ -144,6 +144,9 @@ test('long search keeps the active keyboard result visible', async ({ page }) =>
       }),
     )
     .toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue('Result 35');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
 });
 
 for (const direction of ['ltr', 'rtl']) {

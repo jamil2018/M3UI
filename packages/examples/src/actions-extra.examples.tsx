@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ButtonGroup,
   ButtonGroupItem,
@@ -11,35 +12,58 @@ import {
 import type { ComponentExampleDefinition } from './types';
 
 function ButtonGroupExample() {
+  const [status, setStatus] = useState('');
   return (
-    <ButtonGroup>
-      <ButtonGroupItem>Save</ButtonGroupItem>
-      <ButtonGroupItem>Share</ButtonGroupItem>
-    </ButtonGroup>
+    <>
+      <ButtonGroup>
+        <ButtonGroupItem onClick={() => setStatus('Saved')}>Save</ButtonGroupItem>
+        <ButtonGroupItem onClick={() => setStatus('Link ready to share')}>Share</ButtonGroupItem>
+      </ButtonGroup>
+      {status && <p role="status">{status}</p>}
+    </>
   );
 }
 
 function SplitButtonExample() {
-  return <SplitButton menuItems={<MenuItem>Schedule</MenuItem>}>Send</SplitButton>;
+  const [status, setStatus] = useState('');
+  return (
+    <>
+      <SplitButton
+        onClick={() => setStatus('Sent')}
+        menuItems={<MenuItem onClick={() => setStatus('Scheduled')}>Schedule</MenuItem>}
+      >
+        Send
+      </SplitButton>
+      {status && <p role="status">{status}</p>}
+    </>
+  );
 }
 
 function FabMenuExample() {
+  const [tasks, setTasks] = useState(0);
   return (
-    <FabMenu
-      aria-label="Create"
-      icon={<Icon name="add" />}
-      actions={[{ label: 'Task', icon: <Icon name="check" />, onClick: () => undefined }]}
-    />
+    <>
+      <FabMenu
+        aria-label="Create"
+        icon={<Icon name="add" />}
+        actions={[
+          { label: 'Task', icon: <Icon name="check" />, onClick: () => setTasks((n) => n + 1) },
+        ]}
+      />
+      {tasks > 0 && <p role="status">Tasks created · {tasks}</p>}
+    </>
   );
 }
 
 function ToolbarExample() {
+  const [bold, setBold] = useState(true);
+  const [italic, setItalic] = useState(false);
   return (
     <Toolbar variant="floating">
-      <ToolbarButton aria-label="Bold" selected>
+      <ToolbarButton aria-label="Bold" selected={bold} onClick={() => setBold(!bold)}>
         <Icon name="format_bold" />
       </ToolbarButton>
-      <ToolbarButton aria-label="Italic">
+      <ToolbarButton aria-label="Italic" selected={italic} onClick={() => setItalic(!italic)}>
         <Icon name="format_italic" />
       </ToolbarButton>
     </Toolbar>

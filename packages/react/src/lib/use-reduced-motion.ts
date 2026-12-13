@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { MotionConfigContext } from 'motion/react';
+import { useContext, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '@m3ui/motion';
 
 function subscribe(onChange: () => void) {
@@ -11,5 +12,7 @@ function subscribe(onChange: () => void) {
 
 /** Subscribes to preference changes while keeping server hydration deterministic. */
 export function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribe, prefersReducedMotion, () => false);
+  const { reducedMotion } = useContext(MotionConfigContext);
+  const system = useSyncExternalStore(subscribe, prefersReducedMotion, () => false);
+  return system || reducedMotion === 'always';
 }

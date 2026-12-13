@@ -6,9 +6,17 @@ import { Icon } from '@m3ui/icons';
 import { motion } from 'motion/react';
 import { springs } from '@m3ui/motion';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { compVar, typeStyle, type ButtonSize, BUTTON_SIZE_PREFIX } from '../lib/token-utils.js';
+import {
+  compVar,
+  disabledContainerMix,
+  disabledContentMix,
+  typeStyle,
+  type ButtonSize,
+  BUTTON_SIZE_PREFIX,
+} from '../lib/token-utils.js';
 import { PressableShell } from '../lib/pressable-shell.js';
-import { PopupMotion } from '../lib/popup-motion.js';
+import { MenuMotionPopup } from '../lib/menu-motion.js';
+import { DialogMotionStyles } from '../lib/dialog-motion.js';
 
 export interface SplitButtonProps {
   children: ReactNode;
@@ -84,15 +92,17 @@ export function SplitButton({
     justifyContent: 'center',
     border: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
+
     ...typeStyle('label-large'),
     background:
       variant === 'outlined'
         ? 'transparent'
         : disabled
-          ? compVar(p, 'disabled-container-color')
+          ? disabledContainerMix(compVar(p, 'disabled-container-color'))
           : compVar(p, 'container-color'),
-    color: disabled ? compVar(p, 'disabled-label-text-color') : compVar(p, 'label-text-color'),
+    color: disabled
+      ? disabledContentMix(compVar(p, 'disabled-label-text-color'))
+      : compVar(p, 'label-text-color'),
   };
 
   const leadingStyle: CSSProperties = {
@@ -102,8 +112,8 @@ export function SplitButton({
     borderRadius: 'inherit',
     border:
       variant === 'outlined'
-        ? `${compVar(btnP, 'outlined-outline-width')} solid ${disabled ? compVar(p, 'disabled-outline-color') : compVar(p, 'outline-color')}`
-        : undefined,
+        ? `${compVar(btnP, 'outlined-outline-width')} solid ${disabled ? disabledContainerMix(compVar(p, 'disabled-outline-color')) : compVar(p, 'outline-color')}`
+        : 'none',
   };
 
   const trailingStyle: CSSProperties = {
@@ -113,8 +123,8 @@ export function SplitButton({
     borderRadius: 'inherit',
     border:
       variant === 'outlined'
-        ? `${compVar(btnP, 'outlined-outline-width')} solid ${disabled ? compVar(p, 'disabled-outline-color') : compVar(p, 'outline-color')}`
-        : undefined,
+        ? `${compVar(btnP, 'outlined-outline-width')} solid ${disabled ? disabledContainerMix(compVar(p, 'disabled-outline-color')) : compVar(p, 'outline-color')}`
+        : 'none',
     minWidth: compVar(sizeP, 'trailing-button-leading-space'),
   };
 
@@ -154,6 +164,7 @@ export function SplitButton({
             <motion.span
               style={{
                 display: 'inline-flex',
+                ['--m3-icon-size' as string]: compVar(sizeP, 'trailing-icon-size'),
                 width: compVar(sizeP, 'trailing-icon-size'),
                 height: compVar(sizeP, 'trailing-icon-size'),
                 alignItems: 'center',
@@ -168,24 +179,31 @@ export function SplitButton({
         </PressableShell>
         <BaseMenu.Portal>
           <M3PortalScope>
+            <DialogMotionStyles />
             <BaseMenu.Positioner
               sideOffset={4}
               style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
             >
-              <PopupMotion>
-                <BaseMenu.Popup
-                  style={{
-                    background: compVar('menu', 'container-color'),
-                    borderRadius: compVar('menu', 'container-shape'),
-                    padding: compVar('list', 'item-top-space'),
-                    minWidth: 160,
-                    outline: 'none',
-                    zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)',
-                  }}
-                >
-                  <BaseMenu.Viewport>{menuItems}</BaseMenu.Viewport>
-                </BaseMenu.Popup>
-              </PopupMotion>
+              <BaseMenu.Popup
+                render={(popupProps) => (
+                  <MenuMotionPopup
+                    {...popupProps}
+                    style={{
+                      ...popupProps.style,
+                      maxHeight: 'var(--available-height)',
+                      overflowY: 'auto',
+                      background: compVar('menu', 'container-color'),
+                      borderRadius: compVar('menu', 'container-shape'),
+                      padding: compVar('list', 'item-top-space'),
+                      minWidth: 160,
+                      outline: 'none',
+                      zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)',
+                    }}
+                  >
+                    <BaseMenu.Viewport>{menuItems}</BaseMenu.Viewport>
+                  </MenuMotionPopup>
+                )}
+              />
             </BaseMenu.Positioner>
           </M3PortalScope>
         </BaseMenu.Portal>

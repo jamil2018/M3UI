@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { springs } from '@m3ui/motion';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
@@ -49,6 +50,7 @@ function AdaptiveNavigationInner({
   className,
   'data-testid': testId,
 }: AdaptiveNavigationProps) {
+  const reduced = usePrefersReducedMotion();
   const { sizeClass } = useWindowSizeClass();
   const [internalValue, setInternalValue] = useState(defaultValue ?? destinations[0]?.value ?? '');
   const activeValue = value ?? internalValue;
@@ -89,13 +91,13 @@ function AdaptiveNavigationInner({
       data-size-class={sizeClass}
       style={containerStyle}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="wait">
         <motion.div
           key={mode}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={springs.defaultEffects}
+          transition={reduced ? { duration: 0 } : springs.defaultEffects}
           style={{ width: '100%' }}
         >
           {mode === 'bar' && (

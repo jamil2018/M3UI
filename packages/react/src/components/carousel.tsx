@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useDirection } from '@base-ui/react/direction-provider';
+import { useEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '@m3ui/icons';
 import { IconButton } from './icon-button.js';
 import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
@@ -40,12 +41,34 @@ export function Carousel({
 }: CarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const rtl = useDirection() === 'rtl';
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    const viewport = scrollRef.current;
+    if (!viewport) return;
+    const measure = () => {
+      const offset = Math.abs(viewport.scrollLeft);
+      setAtStart(offset < 1);
+      setAtEnd(offset + viewport.clientWidth >= viewport.scrollWidth - 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, [items.length, layout, rtl]);
   const browse = (direction: number) => {
     const viewport = scrollRef.current;
     if (!viewport) return;
-    const rtl = getComputedStyle(viewport).direction === 'rtl';
+    const [first, second] = viewport.children;
+    if (!first || !second) return;
+    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
     viewport.scrollBy({
-      left: direction * (rtl ? -1 : 1) * viewport.clientWidth * 0.85,
+      left: direction * stride,
       behavior: reducedMotion ? 'instant' : 'smooth',
     });
   };
@@ -54,6 +77,7 @@ export function Carousel({
     gap: LAYOUT_GAP[layout],
     overflowX: 'auto',
     scrollSnapType: 'x mandatory',
+    scrollbarWidth: 'none',
     minWidth: 0,
     height: layout === 'full-screen' ? '100dvh' : undefined,
   };
@@ -91,12 +115,14 @@ export function Carousel({
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
           <IconButton
             aria-label="Previous slides"
-            icon={<Icon name="arrow_back" />}
+            disabled={atStart}
+            icon={<Icon name={rtl ? 'arrow_forward' : 'arrow_back'} />}
             onClick={() => browse(-1)}
           />
           <IconButton
             aria-label="Next slides"
-            icon={<Icon name="arrow_forward" />}
+            disabled={atEnd}
+            icon={<Icon name={rtl ? 'arrow_back' : 'arrow_forward'} />}
             onClick={() => browse(1)}
           />
         </div>

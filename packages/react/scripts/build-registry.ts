@@ -54,6 +54,7 @@ const INTERNAL_IMPORT_REPLACEMENTS: Array<[RegExp, string]> = [
   [/from '\.\.\/lib\/menu-motion\.js'/g, "from '@m3ui/react'"],
   [/from '\.\.\/lib\/use-popup-waapi\.js'/g, "from '@m3ui/react'"],
   [/from '\.\.\/lib\/use-reduced-motion\.js'/g, "from '@m3ui/react'"],
+  [/from '\.\.\/lib\/selection-motion\.js'/g, "from '@m3ui/react'"],
   [/from '\.\.\/lib\/modal-layout\.js'/g, "from '@m3ui/react'"],
   [/from '\.\.\/lib\/waapi\.js'/g, "from '@m3ui/react'"],
   [/from '\.\.\/lib\/shape-crop\.js'/g, "from '@m3ui/react'"],

@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '../lib/selection-motion.js';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { AnimatePresence, motion } from 'motion/react';
@@ -40,6 +41,8 @@ function segmentedItemStyles(
   lastItem: boolean,
 ): CSSProperties {
   const sel = selected ? 'selected' : 'unselected';
+  const checkSpace = `calc(${compVar(SEGMENT_PREFIX, 'icon-size')} + ${compVar('button-medium', 'icon-label-space')})`;
+  const centered = `calc(16px + ${checkSpace} / 2)`;
   return {
     position: 'relative',
     display: 'inline-flex',
@@ -47,7 +50,10 @@ function segmentedItemStyles(
     justifyContent: 'center',
     gap: compVar('button-medium', 'icon-label-space'),
     height: compVar(SEGMENT_PREFIX, 'container-height'),
-    paddingInline: compVar('button-medium', 'leading-space'),
+    // Leave room for the check without shifting adjacent targets.
+    paddingInlineStart: selected ? `calc(16px + ${checkSpace})` : centered,
+    paddingInlineEnd: selected ? 16 : centered,
+    whiteSpace: 'nowrap',
     ...typeStyle('label-large'),
     background:
       selected && !disabled ? compVar(SEGMENT_PREFIX, 'selected-container-color') : 'transparent',
@@ -156,6 +162,7 @@ export function SegmentedButtonItem({
   'data-testid': testId,
   'data-last-item': lastItem = false,
 }: SegmentedButtonItemProps & { 'data-last-item'?: boolean }) {
+  const { reduced, transition } = useSelectionMotion();
   const ctx = useContext(SegmentedButtonContext);
   const isSelected = ctx ? ctx.selectedValues.includes(value) : false;
   const isDisabled = disabled || (ctx?.disabled ?? false);
@@ -174,7 +181,10 @@ export function SegmentedButtonItem({
   };
 
   return (
-    <FocusRing style={{ display: 'inline-flex', ...focusRingAttachmentStyle(shape) }}>
+    <FocusRing
+      inward
+      style={{ display: 'inline-flex', flexShrink: 0, ...focusRingAttachmentStyle(shape) }}
+    >
       <Ripple
         disabled={isDisabled}
         hoverColor={compVar(SEGMENT_PREFIX, `${sel}-hover-state-layer-color`)}
@@ -188,21 +198,31 @@ export function SegmentedButtonItem({
           disabled={isDisabled}
           className={className}
           data-testid={testId}
-          style={segmentedItemStyles(isSelected, isDisabled, lastItem)}
+          style={{
+            ...segmentedItemStyles(isSelected, isDisabled, lastItem),
+            transition: transition('padding-inline-start', 'padding-inline-end'),
+          }}
         >
           <AnimatePresence initial={false}>
             {isSelected && (
               <motion.span
                 key="check"
-                initial={{ width: 0, scale: 0, opacity: 0 }}
-                animate={{ width: 18, scale: 1, opacity: 1 }}
-                exit={{ width: 0, scale: 0, opacity: 0 }}
-                transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                aria-hidden
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { ...springs.fastSpatial, opacity: springs.fastEffects }
+                }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  overflow: 'hidden',
+                  position: 'absolute',
+                  insetInlineStart: 16,
+                  color: iconStyle.color,
                   flexShrink: 0,
                 }}
               >

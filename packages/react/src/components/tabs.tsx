@@ -54,7 +54,8 @@ export function Tabs({
   'data-testid': testId,
 }: TabsProps) {
   const prefix = VARIANT_PREFIX[variant];
-  const [internalValue, setInternalValue] = useState(defaultValue ?? items[0]?.value);
+  const initialValue = defaultValue ?? items.find((item) => !item.disabled)?.value;
+  const [internalValue, setInternalValue] = useState(initialValue);
   const selectedValue = value ?? internalValue;
 
   const handleValueChange = (next: string) => {
@@ -69,10 +70,13 @@ export function Tabs({
   const listStyle: CSSProperties = {
     position: 'relative',
     display: 'flex',
-    height: compVar(prefix, 'container-height'),
+    height: items.some((item) => Boolean(item.icon))
+      ? compVar('primary-navigation-tab', 'icon-and-label-text-container-height')
+      : compVar(prefix, 'container-height'),
     background: compVar(prefix, 'container-color'),
     borderBottom: `${compVar(prefix, 'divider-height')} solid ${compVar(prefix, 'divider-color')}`,
-    overflowX: layout === 'scrollable' ? 'auto' : 'hidden',
+    overflowX: 'auto',
+    overflowY: 'hidden',
   };
 
   const indicatorBaseStyle: CSSProperties = {
@@ -107,7 +111,7 @@ export function Tabs({
   return (
     <BaseTabs.Root
       value={value}
-      defaultValue={defaultValue ?? items[0]?.value}
+      defaultValue={initialValue}
       onValueChange={handleValueChange}
       className={className}
       data-testid={testId}
@@ -175,28 +179,27 @@ function TabTrigger({ item, variant, layout, itemCount, selected }: TabTriggerPr
   const labelColor = tabLabelColor(prefix, selected);
 
   return (
-    <BaseTabs.Tab
-      value={item.value}
-      disabled={item.disabled}
-      style={{
-        flex,
-        minWidth:
-          layout === 'scrollable'
-            ? compVar('primary-navigation-tab', 'icon-and-label-text-container-height')
-            : undefined,
-        display: 'inline-flex',
-        height: stacked
-          ? compVar('primary-navigation-tab', 'icon-and-label-text-container-height')
-          : '100%',
-        padding: 0,
-        border: 'none',
-        background: 'transparent',
-        cursor: item.disabled ? 'not-allowed' : 'pointer',
-        opacity: item.disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
-        color: labelColor,
-      }}
-    >
-      <FocusRing style={{ width: '100%', height: '100%', display: 'inline-flex' }}>
+    <FocusRing inward style={{ flex, minWidth: 'max-content', height: '100%' }}>
+      <BaseTabs.Tab
+        value={item.value}
+        disabled={item.disabled}
+        style={{
+          width: '100%',
+          minWidth:
+            layout === 'scrollable'
+              ? compVar('primary-navigation-tab', 'icon-and-label-text-container-height')
+              : undefined,
+          display: 'inline-flex',
+          height: '100%',
+          whiteSpace: 'nowrap',
+          padding: 0,
+          border: 'none',
+          background: 'transparent',
+          cursor: item.disabled ? 'not-allowed' : 'pointer',
+          opacity: item.disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
+          color: labelColor,
+        }}
+      >
         <Ripple
           color={labelColor}
           disabled={item.disabled}
@@ -227,8 +230,8 @@ function TabTrigger({ item, variant, layout, itemCount, selected }: TabTriggerPr
           )}
           {item.label}
         </Ripple>
-      </FocusRing>
-    </BaseTabs.Tab>
+      </BaseTabs.Tab>
+    </FocusRing>
   );
 }
 

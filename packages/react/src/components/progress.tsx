@@ -1,6 +1,6 @@
+import { useDirection } from '@base-ui/react/direction-provider';
 import { Progress as BaseProgress } from '@base-ui/react/progress';
 import { motion, useAnimationFrame, useMotionValue } from 'motion/react';
-import { prefersReducedMotion } from '@m3ui/motion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { compVar } from '../lib/token-utils.js';
@@ -44,7 +44,8 @@ function WavyLinearIndicator({
   const [width, setWidth] = useState(200);
   const phase = useMotionValue(0);
   const [, tick] = useState(0);
-  const active = indeterminate || (value !== null && value < max);
+  const reduced = usePrefersReducedMotion();
+  const active = !reduced && (indeterminate || (value !== null && value > 0 && value < max));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -58,7 +59,7 @@ function WavyLinearIndicator({
   }, []);
 
   useAnimationFrame((_, delta) => {
-    if (!active || prefersReducedMotion()) return;
+    if (!active) return;
     phase.set(phase.get() + (delta / 1000) * 2);
     tick((t) => t + 1);
   });
@@ -174,6 +175,7 @@ function DeterminateLinearTrack({
 
 function FlatIndeterminateIndicator({ trackHeight, activeThickness }: { trackHeight: string; activeThickness: string | number }) {
   const reduced = usePrefersReducedMotion();
+  const rtl = useDirection() === 'rtl';
 
   return (
     <div
@@ -189,8 +191,8 @@ function FlatIndeterminateIndicator({ trackHeight, activeThickness }: { trackHei
       <motion.div
         animate={
           reduced
-            ? { x: '50%', scaleX: 0.4 }
-            : { x: ['-100%', '250%'], scaleX: [0.3, 0.6, 0.3] }
+            ? { x: rtl ? '-75%' : '75%', scaleX: 0.4 }
+            : { x: rtl ? ['100%', '-250%'] : ['-100%', '250%'], scaleX: [0.3, 0.6, 0.3] }
         }
         transition={
           reduced
@@ -199,6 +201,7 @@ function FlatIndeterminateIndicator({ trackHeight, activeThickness }: { trackHei
         }
         style={{
           position: 'absolute',
+          insetInlineStart: 0,
           top: '50%',
           marginTop: `calc(${typeof activeThickness === 'number' ? `${activeThickness}px` : activeThickness} / -2)`,
           height: activeThickness,
@@ -319,10 +322,11 @@ function WavyCircularIndicator({
 }) {
   const phase = useMotionValue(0);
   const [, tick] = useState(0);
-  const active = indeterminate || (value !== null && value < max);
+  const reduced = usePrefersReducedMotion();
+  const active = !reduced && (indeterminate || (value !== null && value > 0 && value < max));
 
   useAnimationFrame((_, delta) => {
-    if (!active || prefersReducedMotion()) return;
+    if (!active) return;
     phase.set(phase.get() + (delta / 1000) * 2);
     tick((t) => t + 1);
   });

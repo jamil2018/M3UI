@@ -54,7 +54,12 @@ describe('prefers-reduced-motion coverage', () => {
 
   it.each(WAAPI_REDUCED_MOTION_SOURCES)('%s gates WAAPI on prefersReducedMotion', (relPath) => {
     const src = readFileSync(join(__dirname, relPath), 'utf-8');
-    expect(src).toMatch(/prefersReducedMotion|prefers-reduced-motion/);
+    if (relPath === '../lib/use-popup-waapi.ts') {
+      expect(src).toContain('usePrefersReducedMotion()');
+      expect(src).toContain('if (!node || prefersReducedMotion) return');
+    } else {
+      expect(src).toContain('usePopupWaapiAnimation({');
+    }
   });
 
   it.each(PRESET_REDUCED_MOTION_SOURCES)(

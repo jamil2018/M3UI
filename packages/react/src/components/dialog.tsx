@@ -34,6 +34,7 @@ const dialogActionGap = compVar('list', 'item-between-space');
 
 const dialogPopupStyle: CSSProperties = {
   ...modalPopupLayout,
+  overflowWrap: 'anywhere',
   background: compVar('dialog', 'container-color'),
   borderRadius: compVar('dialog', 'container-shape'),
   boxShadow: elevationShadow('level3'),
@@ -137,7 +138,10 @@ export function Dialog({
                   data-testid={testId}
                   style={style}
                 >
-                  <DialogMotionContainer containerRef={containerRef}>
+                  <DialogMotionContainer
+                    containerRef={containerRef}
+                    style={!body && !actions ? { paddingBottom: dialogInset } : undefined}
+                  >
                     {icon && (
                       <div
                         style={{
@@ -145,7 +149,7 @@ export function Dialog({
                           width: compVar('dialog', 'icon-size'),
                           height: compVar('dialog', 'icon-size'),
                           marginTop: dialogInset,
-                          marginInline: dialogInset,
+                          marginInline: 'auto',
                           marginBottom: compVar('list', 'item-between-space'),
                         }}
                       >
@@ -158,7 +162,8 @@ export function Dialog({
                         ...typeStyle('headline-small'),
                         color: compVar('dialog', 'headline-color'),
                         margin: 0,
-                        padding: icon ? `0 ${dialogInset}` : `${dialogInset} ${dialogInset} 0`,
+                        textAlign: icon ? 'center' : 'start',
+                        padding: `${icon ? '0' : dialogInset} ${dialogInset} 0`,
                       }}
                     >
                       {headline}
@@ -169,8 +174,8 @@ export function Dialog({
                         style={{
                           ...typeStyle('body-medium'),
                           color: compVar('dialog', 'supporting-text-color'),
-                          marginTop: icon ? compVar('list', 'item-top-space') : 0,
-                          padding: dialogInset,
+                          margin: 0,
+                          padding: `${compVar('list', 'divider-leading-space')} ${dialogInset} ${actions ? '0' : dialogInset}`,
                         }}
                       >
                         {body}
@@ -279,7 +284,7 @@ export function AlertDialog({
                           width: compVar('dialog', 'icon-size'),
                           height: compVar('dialog', 'icon-size'),
                           marginTop: dialogInset,
-                          marginInline: dialogInset,
+                          marginInline: 'auto',
                           marginBottom: compVar('list', 'item-between-space'),
                         }}
                       >
@@ -292,7 +297,8 @@ export function AlertDialog({
                         ...typeStyle('headline-small'),
                         color: compVar('dialog', 'headline-color'),
                         margin: 0,
-                        padding: icon ? `0 ${dialogInset}` : `${dialogInset} ${dialogInset} 0`,
+                        textAlign: icon ? 'center' : 'start',
+                        padding: `${icon ? '0' : dialogInset} ${dialogInset} 0`,
                       }}
                     >
                       {headline}
@@ -303,8 +309,8 @@ export function AlertDialog({
                         style={{
                           ...typeStyle('body-medium'),
                           color: compVar('dialog', 'supporting-text-color'),
-                          marginTop: icon ? compVar('list', 'item-top-space') : 0,
-                          padding: dialogInset,
+                          margin: 0,
+                          padding: `${compVar('list', 'divider-leading-space')} ${dialogInset} 0`,
                         }}
                       >
                         {body}
@@ -398,7 +404,17 @@ export function FullScreenDialog({
               <div style={{ display: 'flex', alignItems: 'center', gap: dialogActionGap }}>
                 <BaseDialog.Close
                   aria-label="Close"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                  style={{
+                    display: 'grid',
+                    placeItems: 'center',
+                    width: 40,
+                    height: 40,
+                    flexShrink: 0,
+                    color: compVar('dialog', 'icon-color'),
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                  }}
                 >
                   <Icon name="close" />
                 </BaseDialog.Close>
@@ -406,6 +422,9 @@ export function FullScreenDialog({
                   style={{
                     ...typeStyle('headline-small'),
                     color: compVar('dialog', 'headline-color'),
+                    margin: 0,
+                    minWidth: 0,
+                    overflowWrap: 'anywhere',
                     flex: 1,
                   }}
                 >

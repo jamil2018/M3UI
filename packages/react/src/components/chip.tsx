@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '../lib/selection-motion.js';
 import { Button as BaseButton } from '@base-ui/react/button';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -113,7 +114,7 @@ function getChipStyles(
           : 'transparent',
       border: elevated
         ? 'none'
-        : `${compVar(p, `flat-${sel}-outline-width`)} solid ${disabled ? disabledContainerMix(compVar(p, 'flat-disabled-unselected-outline-color')) : compVar(p, `flat-${sel === 'selected' ? 'selected' : 'unselected'}-outline-color`)}`,
+        : `${compVar(p, 'flat-unselected-outline-width')} solid ${selected ? 'transparent' : disabled ? disabledContainerMix(compVar(p, 'flat-disabled-unselected-outline-color')) : compVar(p, 'flat-unselected-outline-color')}`,
       boxShadow,
     };
   }
@@ -210,6 +211,7 @@ function ChipInner({
   focused?: boolean;
   pressed?: boolean;
 }) {
+  const { reduced, transition } = useSelectionMotion();
   const p = chipPrefix(type ?? 'assist');
   const styles = getChipStyles(
     type ?? 'assist',
@@ -229,13 +231,17 @@ function ChipInner({
     alignItems: 'center',
     gap: compVar('fab-menu-baseline', 'close-button-between-space'),
     height: compVar(p, 'container-height'),
-    paddingInlineStart: hasLeading
-      ? compVar('fab-menu-baseline', 'close-button-between-space')
-      : compVar('list', 'item-between-space'),
+    boxSizing: 'border-box',
+    transition: transition('padding-inline-start'),
+    paddingInlineStart: showFilterCheck
+      ? `calc(${compVar(p, 'icon-size')} + 2 * ${compVar('fab-menu-baseline', 'close-button-between-space')})`
+      : hasLeading
+        ? compVar('fab-menu-baseline', 'close-button-between-space')
+        : compVar('list', 'item-between-space'),
     paddingInlineEnd: hasTrailing
       ? compVar('fab-menu-baseline', 'close-button-between-space')
       : compVar('list', 'item-between-space'),
-    borderRadius: compVar(p, 'container-shape'),
+    borderRadius: 'inherit',
     cursor: disabled ? 'not-allowed' : 'pointer',
     ...typeStyle('label-large'),
     ...styles,
@@ -269,13 +275,19 @@ function ChipInner({
             {showFilterCheck && (
               <motion.span
                 key="filter-check"
-                initial={{ width: 0, scale: 0, opacity: 0 }}
-                animate={{ width: 18, scale: 1, opacity: 1 }}
-                exit={{ width: 0, scale: 0, opacity: 0 }}
-                transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                aria-hidden
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { ...springs.fastSpatial, opacity: springs.fastEffects }
+                }
                 style={{
                   ...iconStyle,
-                  overflow: 'hidden',
+                  position: 'absolute',
+                  insetInlineStart: compVar('fab-menu-baseline', 'close-button-between-space'),
                   display: 'inline-flex',
                 }}
               >
@@ -398,7 +410,10 @@ export function Chip({
       setHovered(false);
       setPressed(false);
     },
-    onPointerDown: () => !isDisabled && setPressed(true),
+    onPointerDown: (event: React.PointerEvent) => {
+      if (!isDisabled && event.button === 0 && event.isPrimary !== false) setPressed(true);
+    },
+    onPointerCancel: () => setPressed(false),
     onPointerUp: () => setPressed(false),
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
@@ -446,7 +461,13 @@ export function Chip({
           disabled={isDisabled}
           value={value}
           className={className}
-          style={{ display: 'inline-flex', borderRadius: 'inherit' }}
+          style={{
+            display: 'inline-flex',
+            borderRadius: 'inherit',
+            background: 'transparent',
+            border: 0,
+            padding: 0,
+          }}
           {...interactionHandlers}
         >
           {inner}
@@ -558,7 +579,7 @@ export function ChipSet({ children, className, 'data-testid': testId }: ChipSetP
       style={{
         display: 'flex',
         flexWrap: 'wrap',
-        gap: compVar('list', 'segmented-gap'),
+        gap: 8,
         alignItems: 'center',
       }}
     >
@@ -604,7 +625,7 @@ export function FilterChipGroup({
         disabled={disabled}
         className={className}
         data-testid={testId}
-        style={{ display: 'inline-flex', flexWrap: 'wrap', gap: compVar('list', 'segmented-gap') }}
+        style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}
       >
         {children}
       </ToggleGroup>

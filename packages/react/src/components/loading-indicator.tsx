@@ -1,5 +1,5 @@
-import { motion, useReducedMotionConfig } from 'motion/react';
-import { prefersReducedMotion } from '@m3ui/motion';
+import { motion } from 'motion/react';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { LoadingIndicatorShapes, MaterialShapes, cubicsToClipPath, useMorph } from '@m3ui/shapes';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { compVar } from '../lib/token-utils.js';
@@ -49,7 +49,7 @@ export function LoadingIndicator({
   className,
   'data-testid': testId,
 }: LoadingIndicatorProps) {
-  const reduced = useReducedMotionConfig() ?? prefersReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const [cycle, setCycle] = useState(0);
   const idx = cycle % SHAPE_COUNT;
 

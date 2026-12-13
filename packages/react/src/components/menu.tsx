@@ -1,5 +1,6 @@
 import { M3PortalScope } from '../provider/m3-provider.js';
 
+import { useDirection } from '@base-ui/react/direction-provider';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar';
@@ -20,7 +21,12 @@ const popupStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '2px',
-  minWidth: 180,
+  boxSizing: 'border-box',
+  minWidth: 'min(180px, var(--available-width, 100vw))',
+  maxWidth: 'var(--available-width)',
+  maxHeight: 'var(--available-height)',
+  overflowY: 'auto',
+  overflowWrap: 'anywhere',
   outline: 'none',
   zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)',
 };
@@ -28,10 +34,7 @@ const popupStyle: CSSProperties = {
 const itemStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  gap: '12px',
-  minHeight: '44px',
-  paddingBlock: compVar('list', 'item-top-space'),
-  paddingInline: compVar('list', 'divider-leading-space'),
+  padding: 0,
   ...typeStyle('label-large'),
   color: compVar('list-item', 'label-text-color'),
   cursor: 'pointer',
@@ -41,6 +44,10 @@ const itemStyle: CSSProperties = {
 
 const itemLayerStyle: CSSProperties = {
   display: 'flex',
+  boxSizing: 'border-box',
+  minHeight: '44px',
+  paddingBlock: compVar('list', 'item-top-space'),
+  paddingInline: compVar('list', 'divider-leading-space'),
   alignItems: 'center',
   gap: compVar('list', 'item-between-space'),
   width: '100%',
@@ -156,13 +163,16 @@ export function MenuItem({
       onClick={onClick}
       className={className}
       data-testid={testId}
-      style={itemStyle}
+      style={{ ...itemStyle, ...(disabled && { opacity: 0.38, cursor: 'not-allowed' }) }}
     >
       <StateLayer states={['hover', 'focus', 'pressed']} disabled={disabled} style={itemLayerStyle}>
         {leadingIcon && <span style={iconStyle}>{leadingIcon}</span>}
         <span style={{ flex: 1 }}>{children}</span>
         {shortcut && (
-          <span style={{ ...typeStyle('label-small'), opacity: 0.6, marginInlineStart: 'auto' }}>
+          <span
+            dir="ltr"
+            style={{ ...typeStyle('label-small'), opacity: 0.6, marginInlineStart: 'auto' }}
+          >
             {shortcut}
           </span>
         )}
@@ -188,11 +198,14 @@ export interface MenuSubmenuProps {
 }
 
 export function MenuSubmenu({ trigger, children }: MenuSubmenuProps) {
+  const rtl = useDirection() === 'rtl';
   return (
     <BaseMenu.SubmenuRoot>
       <BaseMenu.SubmenuTrigger style={itemStyle}>
-        {trigger}
-        <Icon name="chevron_right" size={18} />
+        <StateLayer style={itemLayerStyle}>
+          <span style={{ flex: 1 }}>{trigger}</span>
+          <Icon name={rtl ? 'chevron_left' : 'chevron_right'} size={18} />
+        </StateLayer>
       </BaseMenu.SubmenuTrigger>
       <BaseMenu.Portal>
         <M3PortalScope>
@@ -262,7 +275,7 @@ export function ContextMenuItem(props: MenuItemProps) {
       onClick={props.onClick}
       className={props.className}
       data-testid={props['data-testid']}
-      style={itemStyle}
+      style={{ ...itemStyle, ...(props.disabled && { opacity: 0.38, cursor: 'not-allowed' }) }}
     >
       <StateLayer
         states={['hover', 'focus', 'pressed']}
@@ -272,7 +285,9 @@ export function ContextMenuItem(props: MenuItemProps) {
         {props.leadingIcon && <span>{props.leadingIcon}</span>}
         <span style={{ flex: 1 }}>{props.children}</span>
         {props.shortcut && (
-          <span style={{ ...typeStyle('label-small'), opacity: 0.6 }}>{props.shortcut}</span>
+          <span dir="ltr" style={{ ...typeStyle('label-small'), opacity: 0.6 }}>
+            {props.shortcut}
+          </span>
         )}
       </StateLayer>
     </BaseContextMenu.Item>

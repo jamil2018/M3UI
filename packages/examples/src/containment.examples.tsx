@@ -57,7 +57,7 @@ function CarouselExample() {
 function BottomSheetExample() {
   return (
     <BottomSheet trigger={<Button variant="filled-tonal">Share</Button>}>
-      <p style={{ padding: 16 }}>Share options</p>
+      <p style={{ margin: 0 }}>Share options</p>
     </BottomSheet>
   );
 }
@@ -65,7 +65,7 @@ function BottomSheetExample() {
 function SideSheetExample() {
   return (
     <SideSheet trigger={<Button variant="text">Filters</Button>} headline="Filters">
-      <p style={{ padding: 16 }}>Filter content</p>
+      <p style={{ margin: 0 }}>Filter content</p>
     </SideSheet>
   );
 }

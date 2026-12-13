@@ -15,6 +15,24 @@ export interface MenuAnimationElements {
   openingUpwards: boolean;
 }
 
+function hideOverflowDuringAnimation(
+  surface: HTMLElement,
+  heightAnimation: Animation,
+  signal: AbortSignal,
+): void {
+  if (!surface.style) return;
+  const previousOverflowY = surface.style.overflowY;
+  surface.style.overflowY = 'hidden';
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    surface.style.overflowY = previousOverflowY;
+  };
+  heightAnimation.finished?.then(restore, restore);
+  signal.addEventListener('abort', restore, { once: true });
+}
+
 export function createMenuOpenAnimations(
   { surface, slot, items, openingUpwards }: MenuAnimationElements,
   signal: AbortSignal,
@@ -32,19 +50,16 @@ export function createMenuOpenAnimations(
 
   const animations: Animation[] = [];
 
-  animations.push(
-    surface.animate([{ height: '0px' }, { height: `${height}px` }], {
-      duration: FULL_DURATION,
-      easing: EASING.EMPHASIZED,
-    }),
-  );
+  const heightAnimation = surface.animate([{ height: '0px' }, { height: `${height}px` }], {
+    duration: FULL_DURATION,
+    easing: EASING.EMPHASIZED,
+  });
+  hideOverflowDuringAnimation(surface, heightAnimation, signal);
+  animations.push(heightAnimation);
 
   animations.push(
     slot.animate(
-      [
-        { transform: openingUpwards ? `translateY(-${height}px)` : '' },
-        { transform: '' },
-      ],
+      [{ transform: openingUpwards ? `translateY(-${height}px)` : '' }, { transform: '' }],
       { duration: FULL_DURATION, easing: EASING.EMPHASIZED },
     ),
   );
@@ -55,25 +70,21 @@ export function createMenuOpenAnimations(
     const directionalIndex = openingUpwards ? items.length - 1 - i : i;
     const child = items[directionalIndex];
     if (!child) continue;
-    child.classList.add('m3-menu-item-hidden');
     const animation = child.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: ITEM_OPACITY_DURATION,
       delay: DELAY_BETWEEN_ITEMS * i,
-    });
-    animation.addEventListener('finish', () => {
-      child.classList.remove('m3-menu-item-hidden');
+      fill: 'backwards',
     });
     animations.push(animation);
   }
 
-  for (const animation of animations) {
-    signal.addEventListener('abort', () => {
-      animation.cancel();
-      for (const item of items) {
-        item.classList.remove('m3-menu-item-hidden');
-      }
-    });
-  }
+  signal.addEventListener(
+    'abort',
+    () => {
+      for (const animation of animations) animation.cancel();
+    },
+    { once: true },
+  );
 
   return animations;
 }
@@ -99,15 +110,15 @@ export function createMenuCloseAnimations(
 
   const animations: Animation[] = [];
 
-  animations.push(
-    surface.animate(
-      [{ height: `${height}px` }, { height: `${height * MENU_END_HEIGHT_RATIO}px` }],
-      {
-        duration: FULL_DURATION,
-        easing: EASING.EMPHASIZED_ACCELERATE,
-      },
-    ),
+  const heightAnimation = surface.animate(
+    [{ height: `${height}px` }, { height: `${height * MENU_END_HEIGHT_RATIO}px` }],
+    {
+      duration: FULL_DURATION,
+      easing: EASING.EMPHASIZED_ACCELERATE,
+    },
   );
+  hideOverflowDuringAnimation(surface, heightAnimation, signal);
+  animations.push(heightAnimation);
 
   animations.push(
     slot.animate(
@@ -124,10 +135,10 @@ export function createMenuCloseAnimations(
   );
 
   animations.push(
-    surface.animate(
-      [{ opacity: 1 }, { opacity: 0 }],
-      { duration: SURFACE_OPACITY_DURATION, delay: SURFACE_OPACITY_DELAY },
-    ),
+    surface.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: SURFACE_OPACITY_DURATION,
+      delay: SURFACE_OPACITY_DELAY,
+    }),
   );
 
   for (let i = 0; i < items.length; i++) {
@@ -137,21 +148,18 @@ export function createMenuCloseAnimations(
     const animation = child.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: ITEM_OPACITY_DURATION,
       delay: ITEM_OPACITY_INITIAL_DELAY + DELAY_BETWEEN_ITEMS * i,
-    });
-    animation.addEventListener('finish', () => {
-      child.classList.add('m3-menu-item-hidden');
+      fill: 'forwards',
     });
     animations.push(animation);
   }
 
-  for (const animation of animations) {
-    signal.addEventListener('abort', () => {
-      animation.cancel();
-      for (const item of items) {
-        item.classList.remove('m3-menu-item-hidden');
-      }
-    });
-  }
+  signal.addEventListener(
+    'abort',
+    () => {
+      for (const animation of animations) animation.cancel();
+    },
+    { once: true },
+  );
 
   return animations;
 }

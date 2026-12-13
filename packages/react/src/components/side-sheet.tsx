@@ -1,3 +1,4 @@
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { useDirection } from '@base-ui/react/direction-provider';
 import { M3PortalScope } from '../provider/m3-provider.js';
 import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
@@ -11,7 +12,7 @@ import {
   isValidElement,
 } from 'react';
 import { Icon } from '@m3ui/icons';
-import { compVar, elevationShadow, typeStyle } from '../lib/token-utils.js';
+import { compVar, elevationShadow, sysShape, sysColor, typeStyle } from '../lib/token-utils.js';
 import { ScrimMotion } from '../lib/overlay-motion.js';
 
 export type SideSheetVariant = 'standard' | 'modal';
@@ -19,6 +20,7 @@ export type SideSheetSide = 'start' | 'end';
 
 export interface SideSheetProps {
   trigger?: ReactNode;
+  'aria-label'?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -33,6 +35,7 @@ export interface SideSheetProps {
 
 export function SideSheet({
   trigger,
+  'aria-label': ariaLabel,
   open,
   defaultOpen,
   onOpenChange,
@@ -44,6 +47,7 @@ export function SideSheet({
   className,
   'data-testid': testId,
 }: SideSheetProps) {
+  const reduced = usePrefersReducedMotion();
   const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
   const isOpen = open ?? internalOpen;
   const handleOpenChange = (next: boolean) => {
@@ -54,16 +58,21 @@ export function SideSheet({
   const direction = useDirection();
   const isRight = (side === 'end') === (direction === 'ltr');
   const swipeDirection = isRight ? 'right' : 'left';
-  const shape = compVar('navigation-drawer', 'container-shape');
+  const shape = sysShape('corner-large');
 
   const popupStyle: CSSProperties = {
     width: compVar('navigation-drawer', 'container-width'),
     maxWidth: '100%',
     height: '100%',
+    translate: 'var(--drawer-swipe-movement-x, 0px) 0',
+    color: sysColor('on-surface'),
+    overflowWrap: 'anywhere',
+    overflow: 'hidden',
     background: compVar('navigation-drawer', 'modal-container-color'),
     boxShadow: elevationShadow('level2'),
     display: 'flex',
     flexDirection: 'column',
+    outline: 'none',
     ...(side === 'start'
       ? { borderStartEndRadius: shape, borderEndEndRadius: shape }
       : { borderStartStartRadius: shape, borderEndStartRadius: shape }),
@@ -113,6 +122,7 @@ export function SideSheet({
                 }}
               >
                 <BaseDrawer.Popup
+                  aria-label={ariaLabel ?? (!headline ? 'Side sheet' : undefined)}
                   className={className}
                   data-testid={testId}
                   style={{ ...popupStyle, pointerEvents: 'auto' }}
@@ -121,7 +131,11 @@ export function SideSheet({
                       initial={{ x: slideX, opacity: 1 }}
                       animate={{ x: 0, opacity: 1 }}
                       exit={{ x: slideX, opacity: 0 }}
-                      transition={{ ...springs.defaultSpatial, opacity: springs.fastEffects }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { ...springs.defaultSpatial, opacity: springs.fastEffects }
+                      }
                     />
                   }
                 >
@@ -137,14 +151,26 @@ export function SideSheet({
                         }}
                       >
                         {headline && (
-                          <h2 style={{ ...typeStyle('title-large'), flex: 1, margin: 0 }}>
+                          <BaseDrawer.Title
+                            style={{ ...typeStyle('title-large'), flex: 1, minWidth: 0, margin: 0 }}
+                          >
                             {headline}
-                          </h2>
+                          </BaseDrawer.Title>
                         )}
                         {actions}
                         <BaseDrawer.Close
                           aria-label="Close"
-                          style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                          style={{
+                            display: 'grid',
+                            placeItems: 'center',
+                            width: 40,
+                            height: 40,
+                            flexShrink: 0,
+                            color: 'inherit',
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
                         >
                           <Icon name="close" />
                         </BaseDrawer.Close>

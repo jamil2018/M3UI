@@ -49,7 +49,10 @@ const popupStyle: CSSProperties = {
   borderRadius: compVar('menu', 'container-shape'),
   boxShadow: elevationShadow('level2'),
   paddingBlock: compVar('list', 'item-top-space'),
-  maxHeight: `calc(${compVar('outlined-text-field', 'container-height')} * 5)`,
+  boxSizing: 'border-box',
+  width: 'var(--anchor-width)',
+  maxWidth: 'var(--available-width)',
+  maxHeight: `min(var(--available-height, 100dvh), ${compVar('outlined-text-field', 'container-height')} * 5)`,
   overflowX: 'hidden',
   overflowY: 'auto',
   outline: 'none',
@@ -65,6 +68,7 @@ const itemStyle: CSSProperties = {
   color: compVar('list', 'item-label-text-color'),
   cursor: 'pointer',
   borderRadius: compVar('list', 'item-container-shape'),
+  outline: 'none',
 };
 
 export function Select({
@@ -99,7 +103,7 @@ export function Select({
     <div
       className={className}
       data-testid={testId}
-      style={{ display: 'flex', flexDirection: 'column', gap: 0, width: '100%', minWidth: 200 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 0, width: '100%', minWidth: 0 }}
     >
       <BaseSelect.Root
         items={options}
@@ -141,6 +145,7 @@ export function Select({
           />
           {label && (
             <motion.span
+              initial={false}
               id={labelId}
               style={fieldLabelStyles(prefixToken, interaction, floated, variant)}
               animate={fieldLabelAnimate(variant, floated)}
@@ -153,13 +158,18 @@ export function Select({
             placeholder={placeholder}
             style={{
               flex: 1,
+              minWidth: 0,
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
               textAlign: 'start',
               position: 'relative',
               zIndex: 1,
               opacity: !hasValue && label && !floated ? 0 : 1,
-              paddingBlock: label
-                ? `${compVar('list', 'divider-leading-space')} ${compVar('list', 'item-top-space')}`
-                : undefined,
+              paddingBlock:
+                label && variant === 'filled'
+                  ? `${compVar('list', 'divider-leading-space')} ${compVar('list', 'item-top-space')}`
+                  : undefined,
             }}
           />
           <BaseSelect.Icon style={{ display: 'inline-flex', position: 'relative', zIndex: 1 }}>
@@ -176,6 +186,8 @@ export function Select({
           <M3PortalScope>
             <DialogMotionStyles />
             <BaseSelect.Positioner
+              alignItemWithTrigger={false}
+              align="start"
               sideOffset={4}
               style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
             >
@@ -198,6 +210,10 @@ export function Select({
                             selected || state.highlighted
                               ? compVar('list', 'item-selected-container-color')
                               : undefined,
+                          color:
+                            selected || state.highlighted
+                              ? compVar('list', 'item-selected-label-text-color')
+                              : itemStyle.color,
                           padding: 0,
                           opacity: state.disabled ? 0.38 : 1,
                         })}
@@ -216,7 +232,9 @@ export function Select({
                             gap: compVar('list', 'item-between-space'),
                           }}
                         >
-                          <BaseSelect.ItemText style={{ flex: 1 }}>{opt.label}</BaseSelect.ItemText>
+                          <BaseSelect.ItemText style={{ flex: 1, overflowWrap: 'anywhere' }}>
+                            {opt.label}
+                          </BaseSelect.ItemText>
                           <BaseSelect.ItemIndicator>
                             <Icon name="check" size={18} />
                           </BaseSelect.ItemIndicator>

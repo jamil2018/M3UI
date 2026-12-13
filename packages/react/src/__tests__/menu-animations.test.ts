@@ -46,16 +46,22 @@ describe('menu WAAPI animations', () => {
 
     expect(MENU_OPEN_DURATION).toBe(500);
     expect(animations.length).toBeGreaterThan(0);
-    expect(surface.animate).toHaveBeenCalledWith(
-      [{ height: '0px' }, { height: '200px' }],
-      { duration: 500, easing: EASING.EMPHASIZED },
-    );
+    expect(surface.animate).toHaveBeenCalledWith([{ height: '0px' }, { height: '200px' }], {
+      duration: 500,
+      easing: EASING.EMPHASIZED,
+    });
     expect(slot.animate).toHaveBeenCalledWith(
       [{ transform: 'translateY(-200px)' }, { transform: '' }],
       { duration: 500, easing: EASING.EMPHASIZED },
     );
-    expect(items[0].animate).toHaveBeenCalled();
-    expect(items[1].animate).toHaveBeenCalled();
+    expect(items[1].animate).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ delay: 0 }),
+    );
+    expect(items[0].animate).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ fill: 'backwards', delay: 125 }),
+    );
   });
 
   it('uses 150ms emphasized-accelerate close shrinking to 35% height', () => {
@@ -66,6 +72,10 @@ describe('menu WAAPI animations', () => {
 
     createMenuCloseAnimations({ surface, slot, items, openingUpwards: true }, signal);
 
+    expect(items[0].animate).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ fill: 'forwards' }),
+    );
     expect(MENU_CLOSE_DURATION).toBe(150);
     expect(MENU_END_HEIGHT_RATIO).toBe(0.35);
     expect(surface.animate).toHaveBeenCalledWith(

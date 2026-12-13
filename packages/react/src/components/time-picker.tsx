@@ -19,6 +19,7 @@ import {
 import { compVar, elevationShadow, typeStyle } from '../lib/token-utils.js';
 import { useM3Message } from '../lib/i18n.js';
 import { OverlayMotion, ScrimMotion } from '../lib/overlay-motion.js';
+import { FocusRing } from '../primitives/focus-ring.js';
 import { Button } from './button.js';
 
 export type TimePickerVariant = 'dial' | 'input';
@@ -379,12 +380,13 @@ function TimeInputFields({
 
   return (
     <div
+      dir="ltr"
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: compVar('list', 'item-between-space'),
-        padding: compVar('list', 'divider-leading-space'),
+        gap: 8,
+        paddingBlock: compVar('list', 'divider-leading-space'),
       }}
       data-testid="time-input-fields"
     >
@@ -440,8 +442,9 @@ function PeriodToggle({
   pmLabel: string;
 }) {
   const periodStyle = (selected: boolean): CSSProperties => ({
-    paddingInline: compVar('list', 'divider-leading-space'),
-    paddingBlock: compVar('list', 'item-top-space'),
+    flex: 1,
+    outlineOffset: -3,
+    padding: 0,
     ...typeStyle('title-medium'),
     border: 'none',
     cursor: 'pointer',
@@ -458,12 +461,18 @@ function PeriodToggle({
       value={[period]}
       onValueChange={(v) => {
         const next = v[0];
-        onChange(next === 'PM' ? 'PM' : 'AM');
+        if (next === 'AM' || next === 'PM') onChange(next);
       }}
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: compVar('fab-menu-baseline', 'list-item-between-space'),
+        flexShrink: 0,
+        width: compVar('time-picker', 'period-selector-vertical-container-width'),
+        height: compVar('time-picker', 'period-selector-vertical-container-height'),
+        border: `${compVar('time-picker', 'period-selector-outline-width')} solid ${compVar('time-picker', 'period-selector-outline-color')}`,
+        borderRadius: compVar('time-picker', 'period-selector-container-shape'),
+        boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
       <Toggle value="AM" style={periodStyle(period === 'AM')} aria-label={amLabel}>
@@ -488,28 +497,36 @@ function TimeSelectorChip({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={selected}
-      onClick={onClick}
+    <FocusRing
       style={{
-        width: compVar('time-picker', 'time-selector-container-width'),
-        height: compVar('time-picker', 'time-selector-container-height'),
+        display: 'inline-flex',
         borderRadius: compVar('time-picker', 'time-selector-container-shape'),
-        background: selected
-          ? compVar('time-picker', 'time-selector-selected-container-color')
-          : compVar('time-picker', 'time-selector-unselected-container-color'),
-        color: selected
-          ? compVar('time-picker', 'time-selector-selected-label-text-color')
-          : compVar('time-picker', 'time-selector-unselected-label-text-color'),
-        border: 'none',
-        cursor: 'pointer',
-        ...typeStyle('display-medium'),
       }}
     >
-      {display}
-    </button>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={selected}
+        onClick={onClick}
+        style={{
+          width: compVar('time-picker', 'time-selector-container-width'),
+          height: compVar('time-picker', 'time-selector-container-height'),
+          borderRadius: compVar('time-picker', 'time-selector-container-shape'),
+          background: selected
+            ? compVar('time-picker', 'time-selector-selected-container-color')
+            : compVar('time-picker', 'time-selector-unselected-container-color'),
+          color: selected
+            ? compVar('time-picker', 'time-selector-selected-label-text-color')
+            : compVar('time-picker', 'time-selector-unselected-label-text-color'),
+          border: 'none',
+          outline: 'none',
+          cursor: 'pointer',
+          ...typeStyle('display-medium'),
+        }}
+      >
+        {display}
+      </button>
+    </FocusRing>
   );
 }
 
@@ -601,6 +618,7 @@ export function TimePicker({
       </div>
       {uiVariant === 'dial' && (
         <div
+          dir="ltr"
           style={{
             display: 'flex',
             alignItems: 'center',

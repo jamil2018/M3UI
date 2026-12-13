@@ -47,7 +47,7 @@ const popupStyle: CSSProperties = {
   borderRadius: compVar('menu', 'container-shape'),
   boxShadow: elevationShadow('level2'),
   paddingBlock: compVar('list', 'item-top-space'),
-  maxHeight: '280px',
+  maxHeight: 'min(280px, var(--available-height, 280px))',
   overflowX: 'hidden',
   overflowY: 'auto',
   width: 'var(--anchor-width)',
@@ -62,6 +62,7 @@ const itemStyle: CSSProperties = {
   paddingInline: 0,
   ...typeStyle('body-large'),
   color: compVar('list', 'item-label-text-color'),
+  overflowWrap: 'anywhere',
   cursor: 'pointer',
   borderRadius: compVar('list', 'item-container-shape'),
 };
@@ -206,8 +207,8 @@ export function Autocomplete({
             >
               <PopupMotion>
                 <BaseAutocomplete.Popup style={popupStyle}>
-                  <BaseAutocomplete.Empty style={{ padding: 16 }}>
-                    No results found
+                  <BaseAutocomplete.Empty>
+                    <div style={{ padding: 16 }}>No results found</div>
                   </BaseAutocomplete.Empty>
                   <BaseAutocomplete.List>
                     {(optionValue: string) => {
@@ -327,7 +328,9 @@ export function Combobox({
             >
               <PopupMotion>
                 <BaseCombobox.Popup style={popupStyle}>
-                  <BaseCombobox.Empty style={{ padding: 16 }}>No results found</BaseCombobox.Empty>
+                  <BaseCombobox.Empty>
+                    <div style={{ padding: 16 }}>No results found</div>
+                  </BaseCombobox.Empty>
                   <BaseCombobox.List>
                     {(optionValue: string) => {
                       const opt = options.find((option) => option.value === optionValue)!;

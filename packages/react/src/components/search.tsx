@@ -1,4 +1,5 @@
 import { modalPopupLayout } from '../lib/modal-layout.js';
+import { useDirection } from '@base-ui/react/direction-provider';
 import { M3PortalScope } from '../provider/m3-provider.js';
 
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
@@ -51,6 +52,8 @@ export function SearchBar({
   className,
   'data-testid': testId,
 }: SearchBarProps) {
+  const rtl = useDirection() === 'rtl';
+  const [focused, setFocused] = useState(false);
   const [internalValue, setInternalValue] = useState(defaultValue);
   const query = value ?? internalValue;
   const barStyle: CSSProperties = {
@@ -61,7 +64,10 @@ export function SearchBar({
     paddingInline: compVar('list', 'divider-leading-space'),
     background: compVar('search-bar', 'container-color'),
     borderRadius: compVar('search-bar', 'container-shape'),
+    boxSizing: 'border-box',
     boxShadow: elevationShadow('level3'),
+    outline: focused ? '2px solid var(--md-sys-color-primary)' : undefined,
+    outlineOffset: 2,
     opacity: disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
     width: '100%',
   };
@@ -97,6 +103,8 @@ export function SearchBar({
             <Icon name="search" />
           </span>
           <BaseAutocomplete.Input
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             aria-label={placeholder}
             placeholder={placeholder}
             style={inputStyle}
@@ -104,7 +112,7 @@ export function SearchBar({
           />
           <IconButton
             aria-label="Search"
-            icon={<Icon name="arrow_forward" />}
+            icon={<Icon name={rtl ? 'arrow_back' : 'arrow_forward'} />}
             variant="standard"
             size="sm"
             disabled={disabled}
@@ -125,7 +133,10 @@ export function SearchBar({
                       borderRadius: compVar('menu', 'container-shape'),
                       boxShadow: elevationShadow('level2'),
                       padding: compVar('list', 'item-top-space'),
-                      maxHeight: '320px',
+                      maxHeight: 'min(320px, var(--available-height, 320px))',
+                      width: 'var(--anchor-width)',
+                      maxWidth: 'var(--available-width)',
+                      overflowWrap: 'anywhere',
                       overflow: 'auto',
                       minWidth: compVar('search-bar', 'container-height'),
                     }}
@@ -196,6 +207,7 @@ export function SearchView({
   className,
   'data-testid': testId,
 }: SearchViewProps) {
+  const rtl = useDirection() === 'rtl';
   const listboxId = useId();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -228,8 +240,9 @@ export function SearchView({
     overflow: 'hidden',
   };
 
-  const selectSuggestion = (value: string) => {
-    setQuery(value);
+  const selectSuggestion = ({label, value}: SearchSuggestion) => {
+    setQuery(typeof label === 'string' ? label : value);
+    setActiveIndex(-1);
     onSelectSuggestion?.(value);
   };
 
@@ -249,7 +262,7 @@ export function SearchView({
       setActiveIndex((i) => Math.max(i - 1, -1));
     } else if (e.key === 'Enter' && activeIndex >= 0 && filtered[activeIndex]) {
       e.preventDefault();
-      selectSuggestion(filtered[activeIndex].value);
+      selectSuggestion(filtered[activeIndex]);
     }
   };
 
@@ -289,6 +302,7 @@ export function SearchView({
                   display: 'flex',
                   alignItems: 'center',
                   gap: compVar('list', 'item-between-space'),
+                  flexShrink: 0,
                   height: headerHeight,
                   paddingInline: compVar('list', 'divider-leading-space'),
                   borderBottom: `1px solid ${compVar('search-view', 'divider-color')}`,
@@ -297,13 +311,18 @@ export function SearchView({
                 <BaseDialog.Close
                   aria-label="Close search"
                   style={{
+                    display: 'grid',
+                    placeItems: 'center',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
                     color: compVar('search-view', 'header-leading-icon-color'),
                   }}
                 >
-                  <Icon name="arrow_back" />
+                  <Icon name={rtl ? 'arrow_forward' : 'arrow_back'} />
                 </BaseDialog.Close>
                 <input
                   value={query}
@@ -370,7 +389,7 @@ export function SearchView({
                           setActiveIndex(index);
                         }}
                         onClick={() => {
-                          selectSuggestion(s.value);
+                          selectSuggestion(s);
                         }}
                         style={{
                           padding: compVar('list', 'divider-leading-space'),

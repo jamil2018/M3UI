@@ -1,23 +1,20 @@
-import {
-  Badge,
-  Tooltip,
-  Button,
-  Chip,
-  ChipSet,
-  RichTooltip,
-} from '@m3ui/react';
+import { useState } from 'react';
+import { Badge, Tooltip, Button, Chip, ChipSet, RichTooltip } from '@m3ui/react';
 import { demoRow } from './demo-chrome';
 import type { ComponentExampleDefinition } from './types';
 
 function BadgeExample() {
+  const [unread, setUnread] = useState(true);
   return (
     <div style={{ ...demoRow, gap: 16 }}>
       <Badge variant="dot" />
       <Badge count={5} />
       <Badge count={120} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Button variant="outlined">Inbox</Button>
-        <Badge count={3} />
+        <Button variant="outlined" onClick={() => setUnread(!unread)}>
+          Inbox
+        </Button>
+        {unread && <Badge count={3} />}
       </div>
     </div>
   );
@@ -37,12 +34,23 @@ function TooltipExample() {
 }
 
 function ChipExample() {
+  const [contact, setContact] = useState(false);
+  const [design, setDesign] = useState(true);
+  const [weekend, setWeekend] = useState(false);
   return (
     <ChipSet>
-      <Chip type="assist" label="Add contact" />
+      {contact ? (
+        <Chip type="input" label="Alex" onRemove={() => setContact(false)} />
+      ) : (
+        <Chip type="assist" label="Add contact" onClick={() => setContact(true)} />
+      )}
       <Chip type="filter" label="Photos" defaultSelected />
-      <Chip type="input" label="Design" onRemove={() => undefined} />
-      <Chip type="suggestion" label="Weekend" elevated />
+      {design && <Chip type="input" label="Design" onRemove={() => setDesign(false)} />}
+      {weekend ? (
+        <Chip type="input" label="Weekend" onRemove={() => setWeekend(false)} />
+      ) : (
+        <Chip type="suggestion" label="Weekend" elevated onClick={() => setWeekend(true)} />
+      )}
     </ChipSet>
   );
 }

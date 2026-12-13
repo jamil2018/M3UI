@@ -1,5 +1,6 @@
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'motion/react';
+import { useDirection } from '@base-ui/react/direction-provider';
 import { Icon } from '@m3ui/icons';
 import {
   useEffect,
@@ -55,6 +56,7 @@ export function TopAppBar({
   className,
   'data-testid': testId,
 }: TopAppBarProps) {
+  const direction = useDirection();
   const barRef = useRef<HTMLElement>(null);
   const flexible = isFlexible(size);
   const twoRow = size !== 'small';
@@ -126,6 +128,7 @@ export function TopAppBar({
 
   const barStyle: CSSProperties = {
     position: 'sticky',
+    boxSizing: 'border-box',
     top: 0,
     zIndex: 100,
     display: 'flex',
@@ -179,6 +182,9 @@ export function TopAppBar({
           : 'label-medium',
     ),
     color: compVar('app-bar', 'subtitle-color'),
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   };
 
   const navRow = (
@@ -187,7 +193,7 @@ export function TopAppBar({
         <span style={{ color: compVar('app-bar', 'leading-icon-color'), display: 'inline-flex' }}>
           <IconButton
             aria-label="Navigate back"
-            icon={<Icon name="arrow_back" />}
+            icon={<Icon name={direction === 'rtl' ? 'arrow_forward' : 'arrow_back'} />}
             variant="standard"
             size="sm"
             onClick={onBack}

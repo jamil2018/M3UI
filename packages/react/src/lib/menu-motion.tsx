@@ -27,7 +27,7 @@ export const MenuMotionPopup = forwardRef<HTMLDivElement, MenuMotionPopupProps>(
 
       const items = Array.from(
         surface.querySelectorAll<HTMLElement>(
-          '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]',
+          '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]',
         ),
       );
 

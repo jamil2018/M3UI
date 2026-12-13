@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import {
   TopAppBar,
+  SearchView,
+  Menu,
+  MenuItem,
   BottomAppBar,
   NavigationRail,
   NavigationDrawer,
@@ -21,17 +25,43 @@ function TopAppBarExample() {
     <TopAppBar
       title="Photos"
       subtitle="Album"
-      trailing={<IconButton aria-label="Search" icon={<Icon name="search" />} />}
+      trailing={
+        <SearchView
+          trigger={<IconButton aria-label="Search" icon={<Icon name="search" />} />}
+          suggestions={[
+            { value: 'favorites', label: 'Favorites' },
+            { value: 'recent', label: 'Recent photos' },
+          ]}
+        />
+      }
     />
   );
 }
 
 function BottomAppBarExample() {
+  const [status, setStatus] = useState('');
   return (
     <div style={{ ...demoFrame, height: 160 }}>
+      {status && (
+        <p style={{ paddingInline: 16 }} role="status">
+          {status}
+        </p>
+      )}
       <BottomAppBar
-        fab={<Fab aria-label="Create" icon={<Icon name="add" />} size="standard" />}
-        actions={<IconButton aria-label="Menu" icon={<Icon name="menu" />} />}
+        fab={
+          <Fab
+            onClick={() => setStatus('New draft created')}
+            aria-label="Create"
+            icon={<Icon name="add" />}
+            size="standard"
+          />
+        }
+        actions={
+          <Menu trigger={<IconButton aria-label="Menu" icon={<Icon name="menu" />} />}>
+            <MenuItem onClick={() => setStatus('Inbox')}>Inbox</MenuItem>
+            <MenuItem onClick={() => setStatus('Drafts')}>Drafts</MenuItem>
+          </Menu>
+        }
       />
     </div>
   );
@@ -45,7 +75,15 @@ function NavigationDrawerExample() {
   return (
     <NavigationDrawer
       variant="standard"
-      sections={[{ items: [{ value: 'inbox', label: 'Inbox', icon: <Icon name="inbox" /> }] }]}
+      sections={[
+        {
+          items: [
+            { value: 'inbox', label: 'Inbox', icon: <Icon name="inbox" /> },
+            { value: 'sent', label: 'Sent', icon: <Icon name="send" /> },
+            { value: 'drafts', label: 'Drafts', icon: <Icon name="drafts" /> },
+          ],
+        },
+      ]}
     />
   );
 }
