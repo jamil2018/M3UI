@@ -1,5 +1,13 @@
-
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { SNACKBAR_OFFSET_VAR } from '../components/snackbar.js';
 
 export const M3_INSET_TOP = '--m3-inset-top';
@@ -9,7 +17,7 @@ export const M3_FAB_OFFSET = '--m3-fab-offset';
 type InsetKey = 'top' | 'bottom' | 'fab';
 
 interface InsetContextValue {
-  register: (key: InsetKey, value: string) => void;
+  register: (key: InsetKey, value: string) => () => void;
 }
 
 const InsetContext = createContext<InsetContextValue | null>(null);
@@ -26,12 +34,27 @@ export interface InsetProviderProps {
 }
 
 /** Provides scaffold inset CSS variables consumed by FAB and snackbar */
-export function InsetProvider({ children, className, style, 'data-testid': testId }: InsetProviderProps) {
-  const [insets, setInsets] = useState({ top: '0px', bottom: '0px', fab: '0px' });
-
+export function InsetProvider({
+  children,
+  className,
+  style,
+  'data-testid': testId,
+}: InsetProviderProps) {
+  const [entries, setEntries] = useState<Array<{ key: InsetKey; value: string }>>([]);
   const register = useCallback((key: InsetKey, value: string) => {
-    setInsets((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
+    const entry = { key, value };
+    setEntries((previous) => [...previous, entry]);
+    return () => setEntries((previous) => previous.filter((item) => item !== entry));
   }, []);
+
+  // Overlapping fixed elements reserve the largest inset on each edge.
+  const inset = (key: InsetKey) => {
+    const values = entries
+      .filter((entry) => entry.key === key && entry.value !== '0px')
+      .map((entry) => entry.value);
+    return values.length > 1 ? `max(${values.join(', ')})` : (values[0] ?? '0px');
+  };
+  const insets = { top: inset('top'), bottom: inset('bottom'), fab: inset('fab') };
 
   const ctx = useMemo(() => ({ register }), [register]);
 
@@ -62,6 +85,6 @@ export function InsetProvider({ children, className, style, 'data-testid': testI
 export function useRegisterInset(key: InsetKey, value: string) {
   const register = useM3InsetRegister();
   useEffect(() => {
-    register?.(key, value);
+    return register?.(key, value);
   }, [register, key, value]);
 }

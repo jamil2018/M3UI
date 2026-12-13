@@ -114,7 +114,10 @@ export function fieldLabelStyles(
       : floated
         ? 'translateY(0%)'
         : 'translateY(-50%)',
-    transformOrigin: 'start top',
+    maxWidth: `calc(100% - 2 * ${fieldLeadingSpace()})`,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     pointerEvents: 'none',
     transition:
       'color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), font-size var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-emphasized), line-height var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-emphasized)',
@@ -144,6 +147,8 @@ export function fieldInputStyles(
   return {
     ...typeStyle('body-large'),
     flex: 1,
+    minWidth: 0,
+    paddingInline: 0,
     border: 'none',
     outline: 'none',
     background: 'transparent',
@@ -213,6 +218,8 @@ export function fieldTriggerStyles(
   const prefix = fieldTokenPrefix(variant);
   return {
     ...fieldWrapStyles(variant, state, options),
+    // Keep native keyboard focus outside the floating label and its notch.
+    outlineOffset: options?.notched ? 8 : 2,
     cursor: state.disabled ? 'not-allowed' : 'pointer',
     ...typeStyle('body-large'),
     color: fieldToken(prefix, 'input-color', state),
@@ -327,6 +334,7 @@ export function FieldFloatingLabel({
 }) {
   return (
     <motion.label
+      initial={false}
       htmlFor={htmlFor}
       style={fieldLabelStyles(prefix, state, floated, variant)}
       animate={fieldLabelAnimate(variant, floated)}

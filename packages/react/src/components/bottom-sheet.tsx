@@ -1,3 +1,4 @@
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { M3PortalScope } from '../provider/m3-provider.js';
 import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
 import { AnimatePresence, motion } from 'motion/react';
@@ -16,6 +17,7 @@ export type BottomSheetVariant = 'standard' | 'modal';
 
 export interface BottomSheetProps {
   trigger?: ReactNode;
+  'aria-label'?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -30,6 +32,7 @@ export interface BottomSheetProps {
 
 export function BottomSheet({
   trigger,
+  'aria-label': ariaLabel,
   open,
   defaultOpen,
   onOpenChange,
@@ -41,6 +44,7 @@ export function BottomSheet({
   className,
   'data-testid': testId,
 }: BottomSheetProps) {
+  const reduced = usePrefersReducedMotion();
   const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
   const isOpen = open ?? internalOpen;
   const handleOpenChange = (next: boolean) => {
@@ -50,13 +54,17 @@ export function BottomSheet({
 
   const popupStyle: CSSProperties = {
     background: compVar('sheet-bottom', 'docked-container-color'),
-    borderStartStartRadius: compVar('sheet-bottom', 'docked-container-shape'),
-    borderStartEndRadius: compVar('sheet-bottom', 'docked-container-shape'),
+    borderRadius: compVar('sheet-bottom', 'docked-container-shape'),
     boxShadow: elevationShadow('level1'),
-    maxHeight: '95vh',
+    maxHeight: '95dvh',
+    translate: '0 calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))',
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+    boxSizing: 'border-box',
+    overflowWrap: 'anywhere',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
+    outline: 'none',
   };
 
   const handleStyle: CSSProperties = {
@@ -112,6 +120,7 @@ export function BottomSheet({
                 }}
               >
                 <BaseDrawer.Popup
+                  aria-label={ariaLabel ?? 'Bottom sheet'}
                   className={className}
                   data-testid={testId}
                   style={{ ...popupStyle, pointerEvents: 'auto', width: '100%' }}
@@ -120,7 +129,11 @@ export function BottomSheet({
                       initial={{ y: '100%', opacity: 1 }}
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: '100%', opacity: 0 }}
-                      transition={{ ...springs.defaultSpatial, opacity: springs.fastEffects }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { ...springs.defaultSpatial, opacity: springs.fastEffects }
+                      }
                     />
                   }
                 >

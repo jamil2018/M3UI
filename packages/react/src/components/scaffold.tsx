@@ -1,7 +1,11 @@
-
 import { type CSSProperties, type ReactNode } from 'react';
 import { compVar } from '../lib/token-utils.js';
-import { InsetProvider, M3_INSET_BOTTOM, M3_INSET_TOP, M3_FAB_OFFSET, useRegisterInset } from '../lib/inset-context.js';
+import {
+  InsetProvider,
+  M3_INSET_BOTTOM,
+  M3_FAB_OFFSET,
+  useRegisterInset,
+} from '../lib/inset-context.js';
 
 export interface ScaffoldProps {
   children: ReactNode;
@@ -31,20 +35,24 @@ export function Scaffold({
   const mainStyle: CSSProperties = {
     flex: 1,
     minWidth: 0,
-    paddingTop: `var(${M3_INSET_TOP}, 0px)`,
-    paddingBottom: `var(${M3_INSET_BOTTOM}, 0px)`,
+    // The sticky top bar already occupies space in normal flow.
+    paddingBottom: `calc(var(${M3_INSET_BOTTOM}, 0px) + var(${M3_FAB_OFFSET}, 0px))`,
     overflow: 'auto',
   };
 
   const fabStyle: CSSProperties = {
     position: 'fixed',
-    bottom: `calc(var(${M3_INSET_BOTTOM}, 0px) + var(${M3_FAB_OFFSET}, 0px))`,
+    bottom: `calc(var(${M3_INSET_BOTTOM}, 0px) + ${compVar('list', 'divider-leading-space')})`,
     insetInlineEnd: compVar('list', 'divider-leading-space'),
     zIndex: 95,
   };
 
   return (
-    <InsetProvider className={className} data-testid={testId} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <InsetProvider
+      className={className}
+      data-testid={testId}
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    >
       {topAppBar}
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         {navigationDrawer}
@@ -53,7 +61,11 @@ export function Scaffold({
       </div>
       {bottomAppBar}
       {navigationBar}
-      {fab && <div style={fabStyle}><FabAnchor>{fab}</FabAnchor></div>}
+      {fab && (
+        <div style={fabStyle}>
+          <FabAnchor>{fab}</FabAnchor>
+        </div>
+      )}
       {snackbar}
     </InsetProvider>
   );

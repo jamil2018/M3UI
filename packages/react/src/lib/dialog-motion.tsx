@@ -1,8 +1,4 @@
-import {
-  DIALOG_CLOSE_ANIMATION,
-  DIALOG_OPEN_ANIMATION,
-  type DialogAnimation,
-} from '@m3ui/motion';
+import { DIALOG_CLOSE_ANIMATION, DIALOG_OPEN_ANIMATION, type DialogAnimation } from '@m3ui/motion';
 import { useCallback, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { runDialogAnimation, type DialogAnimationElements } from './waapi.js';
 import { usePopupWaapiAnimation } from './use-popup-waapi.js';
@@ -20,14 +16,6 @@ export const dialogMotionStyles = `
   border-radius: inherit;
   background: inherit;
   pointer-events: none;
-}
-.m3-menu-item-hidden {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .m3-menu-item-hidden {
-    opacity: 1;
-  }
 }
 `;
 
@@ -92,9 +80,17 @@ export interface DialogMotionContainerProps {
   style?: CSSProperties;
 }
 
-export function DialogMotionContainer({ children, containerRef, style }: DialogMotionContainerProps) {
+export function DialogMotionContainer({
+  children,
+  containerRef,
+  style,
+}: DialogMotionContainerProps) {
   return (
-    <div ref={containerRef} className="m3-dialog-container" style={{ ...dialogContainerStyle, ...style }}>
+    <div
+      ref={containerRef}
+      className="m3-dialog-container"
+      style={{ ...dialogContainerStyle, ...style }}
+    >
       {children}
     </div>
   );

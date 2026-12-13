@@ -246,6 +246,7 @@ export function Button({
   };
 
   const iconStyle: CSSProperties = {
+    ['--m3-icon-size' as string]: tokens.iconSize,
     width: tokens.iconSize,
     height: tokens.iconSize,
     minWidth: VARIANT_LAYOUT[variant].iconSize ?? tokens.iconSize,
@@ -269,6 +270,7 @@ export function Button({
       hoverStateOpacity={compVar(p, 'hover-state-layer-opacity')}
       pressedStateColor={compVar(p, 'pressed-state-layer-color')}
       pressedStateOpacity={compVar(p, 'pressed-state-layer-opacity')}
+      style={style?.width === '100%' ? { width: '100%' } : undefined}
       data-testid={testId}
     >
       <BaseButton

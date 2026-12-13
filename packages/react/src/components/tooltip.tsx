@@ -65,7 +65,9 @@ export function Tooltip({ trigger, content, className, 'data-testid': testId }: 
     paddingBlock: compVar('plain-tooltip', 'top-space'),
     borderRadius: compVar('plain-tooltip', 'container-shape'),
     boxShadow: elevationShadow('level1'),
-    maxWidth: compVar('plain-tooltip', 'container-width'),
+    maxWidth: `min(${compVar('plain-tooltip', 'container-width')}, var(--available-width, 100vw))`,
+    boxSizing: 'border-box',
+    overflowWrap: 'anywhere',
   };
 
   const triggerElement = isValidElement(trigger) ? (
@@ -80,7 +82,10 @@ export function Tooltip({ trigger, content, className, 'data-testid': testId }: 
         <BaseTooltip.Trigger render={triggerElement} aria-describedby={tooltipId} />
         <BaseTooltip.Portal>
           <M3PortalScope>
-            <BaseTooltip.Positioner sideOffset={4} style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}>
+            <BaseTooltip.Positioner
+              sideOffset={4}
+              style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
+            >
               <BaseTooltip.Popup
                 id={tooltipId}
                 role="tooltip"
@@ -125,8 +130,11 @@ export function RichTooltip({
     color: compVar('rich-tooltip', 'subhead-color'),
     borderRadius: compVar('rich-tooltip', 'container-shape'),
     boxShadow: compElevation('rich-tooltip'),
-    overflow: 'hidden',
-    maxWidth: compVar('plain-tooltip', 'container-width'),
+    maxHeight: 'var(--available-height)',
+    overflowY: 'auto',
+    maxWidth: `min(${compVar('plain-tooltip', 'container-width')}, var(--available-width, 100vw))`,
+    boxSizing: 'border-box',
+    overflowWrap: 'anywhere',
   };
 
   const titleStyle: CSSProperties = {
@@ -146,6 +154,7 @@ export function RichTooltip({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',
+    flexWrap: 'wrap',
     gap: compVar('list', 'item-between-space'),
     padding: compVar('list', 'divider-leading-space'),
     paddingTop: 0,
@@ -162,7 +171,10 @@ export function RichTooltip({
       <BasePreviewCard.Trigger render={triggerElement} />
       <BasePreviewCard.Portal>
         <M3PortalScope>
-          <BasePreviewCard.Positioner sideOffset={8} style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}>
+          <BasePreviewCard.Positioner
+            sideOffset={8}
+            style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
+          >
             <BasePreviewCard.Popup
               ref={popupRef}
               className={className}

@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import {
   Scaffold,
   TopAppBar,
   Fab,
-  FabAnchor,
+  TextField,
   PaneScaffold,
   PaneScaffoldRoot,
   List,
@@ -13,32 +14,49 @@ import { demoFrame } from './demo-chrome';
 import type { ComponentExampleDefinition } from './types';
 
 function ScaffoldExample() {
+  const [composing, setComposing] = useState(false);
   return (
     <div style={{ ...demoFrame, height: 200 }}>
       <Scaffold
         topAppBar={<TopAppBar title="Inbox" size="small" />}
         fab={
-          <FabAnchor>
-            <Fab aria-label="Compose" icon={<Icon name="edit" />} size="standard" />
-          </FabAnchor>
+          <Fab
+            aria-label={composing ? 'Close draft' : 'Compose'}
+            onClick={() => setComposing(!composing)}
+            icon={<Icon name={composing ? 'close' : 'edit'} />}
+            size="standard"
+          />
         }
       >
-        <p style={{ padding: 16, margin: 0, color: 'var(--md-sys-color-on-surface)' }}>Content</p>
+        {composing ? (
+          <div style={{ padding: 16, paddingInlineEnd: 90 }}>
+            <TextField label="Subject" />
+          </div>
+        ) : (
+          <p style={{ padding: 16, margin: 0, color: 'var(--md-sys-color-on-surface)' }}>Content</p>
+        )}
       </Scaffold>
     </div>
   );
 }
 
 function PaneScaffoldExample() {
+  const [showDetail, setShowDetail] = useState(false);
   return (
     <PaneScaffoldRoot defaultSizeClass="expanded" style={{ ...demoFrame, minHeight: 200 }}>
       <PaneScaffold
+        showDetail={showDetail}
+        onShowDetailChange={setShowDetail}
         list={
           <List>
-            <ListItem headline="Inbox" />
+            <ListItem headline="Inbox" interactive onClick={() => setShowDetail(true)} />
           </List>
         }
-        detail={<p style={{ padding: 16, color: 'var(--md-sys-color-on-surface)' }}>Detail</p>}
+        detail={
+          <p style={{ padding: 16, color: 'var(--md-sys-color-on-surface)' }}>
+            {showDetail ? 'Your inbox is up to date.' : 'Detail'}
+          </p>
+        }
       />
     </PaneScaffoldRoot>
   );

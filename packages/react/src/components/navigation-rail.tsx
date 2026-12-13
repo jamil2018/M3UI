@@ -1,9 +1,11 @@
-import { M3PortalScope } from '../provider/m3-provider.js';
+import { NavigationModal } from './navigation-drawer.js';
+import { Badge } from './badge.js';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
 import { motion } from 'motion/react';
 import { springs } from '@m3ui/motion';
 import { Icon } from '@m3ui/icons';
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { compVar, elevationShadow, typeStyle } from '../lib/token-utils.js';
 import { PressableShell } from '../lib/pressable-shell.js';
 import { IconButton } from './icon-button.js';
@@ -51,7 +53,7 @@ export function NavigationRail({
   className,
   'data-testid': testId,
 }: NavigationRailProps) {
-  const railId = useId();
+  const reduced = usePrefersReducedMotion();
   const [internal, setInternal] = useState(defaultValue ?? destinations[0]?.value ?? '');
   const active = controlled ?? internal;
   const expanded = mode !== 'collapsed';
@@ -76,13 +78,24 @@ export function NavigationRail({
         flexDirection: 'column',
         alignItems: expanded ? 'stretch' : 'center',
         width,
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        flexShrink: 0,
+        borderStartEndRadius: modal
+          ? compVar('navigation-rail-expanded', 'modal-container-shape')
+          : undefined,
+        borderEndEndRadius: modal
+          ? compVar('navigation-rail-expanded', 'modal-container-shape')
+          : undefined,
         minHeight: '100%',
         paddingTop: compVar('navigation-rail-collapsed', 'top-space'),
         background: modal
           ? compVar('navigation-rail-expanded', 'modal-container-color')
           : compVar('navigation-rail-collapsed', 'container-color'),
         boxShadow: modal ? elevationShadow('level2') : elevationShadow('level0'),
-        transition: `width var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard)`,
+        transition: reduced
+          ? 'none'
+          : `width var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard)`,
       }}
       aria-label="Navigation rail"
     >
@@ -129,7 +142,6 @@ export function NavigationRail({
             destination={dest}
             active={dest.value === active}
             expanded={expanded}
-            layoutId={`${railId}-indicator`}
             onSelect={() => {
               select(dest.value);
             }}
@@ -151,50 +163,12 @@ export function NavigationRail({
     </aside>
   );
 
-  if (modal) {
-    return (
-      <BaseDrawer.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-        <BaseDrawer.Portal>
-          <M3PortalScope>
-            <BaseDrawer.Backdrop
-              style={{
-                position: 'fixed',
-                inset: 0,
-                zIndex: 'var(--m3-overlay-layer, 1100)',
-                background: compVar('scrim', 'container-color'),
-                opacity: 0.32,
-              }}
-            />
-            <BaseDrawer.Popup
-              aria-label="Navigation"
-              style={{
-                position: 'fixed',
-                insetBlock: 0,
-                insetInlineStart: 0,
-                zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)',
-                maxWidth: 'calc(100vw - 24px)',
-                overflow: 'auto',
-              }}
-            >
-              <motion.div
-                style={{ height: '100%' }}
-                initial={{ x: -24, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={springs.defaultSpatial}
-              >
-                {railContent}
-              </motion.div>
-            </BaseDrawer.Popup>
-          </M3PortalScope>
-        </BaseDrawer.Portal>
-      </BaseDrawer.Root>
-    );
-  }
-
-  return (
-    <motion.div animate={{ width }} transition={springs.defaultSpatial}>
+  return modal ? (
+    <NavigationModal open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {railContent}
-    </motion.div>
+    </NavigationModal>
+  ) : (
+    railContent
   );
 }
 
@@ -202,11 +176,10 @@ interface RailItemProps {
   destination: NavigationRailDestination;
   active: boolean;
   expanded: boolean;
-  layoutId: string;
   onSelect: () => void;
 }
 
-function RailItem({ destination, active, expanded, layoutId, onSelect }: RailItemProps) {
+function RailItem({ destination, active, expanded, onSelect }: RailItemProps) {
   const indicatorWidth = expanded
     ? 'auto'
     : compVar('navigation-rail-vertical-item', 'active-indicator-width');
@@ -234,6 +207,7 @@ function RailItem({ destination, active, expanded, layoutId, onSelect }: RailIte
           minHeight: compVar('navigation-rail-baseline-item', 'container-height'),
           marginInline: expanded ? 0 : 'auto',
           paddingInline: expanded ? compVar('navigation-rail-horizontal-item', 'leading-space') : 0,
+          boxSizing: 'border-box',
           border: 'none',
           background: 'transparent',
           borderRadius: compVar('navigation-rail-baseline-item', 'active-indicator-shape'),
@@ -244,10 +218,11 @@ function RailItem({ destination, active, expanded, layoutId, onSelect }: RailIte
             : compVar('navigation-rail-color', 'item-inactive-label-text'),
         }}
       >
-        {expanded && active && (
+        {expanded && (
           <motion.span
-            layoutId={layoutId}
-            transition={springs.fastSpatial}
+            initial={false}
+            animate={{ scaleX: active ? 1 : 0.65, opacity: active ? 1 : 0 }}
+            transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
             style={{
               position: 'absolute',
               inset: 0,
@@ -275,10 +250,11 @@ function RailItem({ destination, active, expanded, layoutId, onSelect }: RailIte
             borderRadius: compVar('navigation-rail-baseline-item', 'active-indicator-shape'),
           }}
         >
-          {!expanded && active && (
+          {!expanded && (
             <motion.span
-              layoutId={layoutId}
-              transition={springs.fastSpatial}
+              initial={false}
+              animate={{ scaleX: active ? 1 : 0.65, opacity: active ? 1 : 0 }}
+              transition={{ ...springs.fastSpatial, opacity: springs.fastEffects }}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -304,10 +280,29 @@ function RailItem({ destination, active, expanded, layoutId, onSelect }: RailIte
           >
             {destination.icon}
           </span>
+          {!expanded && !!destination.badge && destination.badge > 0 && (
+            <span style={{ position: 'absolute', insetInlineEnd: 0, top: -2, zIndex: 2 }}>
+              <Badge count={destination.badge} />
+            </span>
+          )}
         </span>
         {expanded && (
-          <span style={{ ...typeStyle('label-large'), flex: 1, textAlign: 'start', zIndex: 1 }}>
+          <span
+            style={{
+              ...typeStyle('label-large'),
+              flex: 1,
+              minWidth: 0,
+              overflowWrap: 'anywhere',
+              textAlign: 'start',
+              zIndex: 1,
+            }}
+          >
             {destination.label}
+          </span>
+        )}
+        {expanded && !!destination.badge && destination.badge > 0 && (
+          <span style={{ zIndex: 1 }}>
+            <Badge count={destination.badge} />
           </span>
         )}
         {!expanded && (

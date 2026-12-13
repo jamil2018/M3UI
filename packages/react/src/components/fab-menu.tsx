@@ -1,10 +1,12 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { M3PortalScope } from '../provider/m3-provider.js';
 import { motion } from 'motion/react';
-import { springs } from '@m3ui/motion';
+import { DURATION_MS, EASING, springs } from '@m3ui/motion';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
+import { composeRefs, usePopupWaapiAnimation } from '../lib/use-popup-waapi.js';
 import { Icon } from '@m3ui/icons';
 import { staggerDelay } from '@m3ui/shapes';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { compVar, elevationShadow, sysShape, typeStyle } from '../lib/token-utils.js';
 import { PressableShell } from '../lib/pressable-shell.js';
 
@@ -35,6 +37,25 @@ export function FabMenu({
   'data-testid': testId,
 }: FabMenuProps) {
   const [open, setOpen] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const popup = useRef<HTMLDivElement>(null);
+  // Base UI waits for animations on the popup itself before unmounting.
+  const animationRef = usePopupWaapiAnimation({
+    onOpen: () => [],
+    onClose: () => {
+      const node = popup.current;
+      if (!node) return [];
+      return [
+        node.animate(
+          [
+            { opacity: 1, scale: 1 },
+            { opacity: 0, scale: 0.94 },
+          ],
+          { duration: DURATION_MS.short3, easing: EASING.STANDARD_ACCELERATE, fill: 'both' },
+        ),
+      ];
+    },
+  });
 
   const closeShape = compVar('fab-menu-baseline', 'close-button-container-shape');
   const openShape = sysShape('corner-full');
@@ -62,11 +83,13 @@ export function FabMenu({
     color: compVar('fab-primary-container', 'icon-color'),
     border: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    boxShadow: elevationShadow('level3'),
+    boxShadow: disabled ? 'none' : elevationShadow('level3'),
+    opacity: disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
     zIndex: 2,
   };
 
   const menuContainerStyle: CSSProperties = {
+    transformOrigin: 'var(--transform-origin)',
     maxHeight: 'var(--available-height)',
     maxWidth: 'var(--available-width)',
     overflowY: 'auto',
@@ -114,25 +137,30 @@ export function FabMenu({
               collisionPadding={8}
               style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
             >
-              <BaseMenu.Popup style={menuContainerStyle} aria-label="FAB actions">
+              <BaseMenu.Popup
+                ref={composeRefs(popup, animationRef)}
+                style={menuContainerStyle}
+                aria-label="FAB actions"
+              >
                 {actions.map((action, index) => {
                   const itemDisabled = disabled || Boolean(action.disabled);
                   return (
                     <motion.div
                       key={action.label}
-                      initial={{ opacity: 0, scale: 0.8, y: 16 }}
+                      initial={reduced ? false : { opacity: 0, scale: 0.8, y: 16 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{
-                        opacity: 0,
-                        scale: 0.8,
-                        y: 12,
-                        transition: { ...springs.fastSpatial, opacity: springs.fastEffects },
-                      }}
-                      transition={{
-                        ...springs.defaultSpatial,
-                        delay: staggerDelay(index) / 1000,
-                        opacity: { ...springs.defaultEffects, delay: staggerDelay(index) / 1000 },
-                      }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : {
+                              ...springs.defaultSpatial,
+                              delay: staggerDelay(index) / 1000,
+                              opacity: {
+                                ...springs.defaultEffects,
+                                delay: staggerDelay(index) / 1000,
+                              },
+                            }
+                      }
                     >
                       <PressableShell
                         disabled={itemDisabled}
@@ -193,13 +221,19 @@ export function FabMenu({
             <motion.span
               style={{
                 display: 'inline-flex',
+                ['--m3-icon-size' as string]: compVar(
+                  'fab-menu-baseline',
+                  'close-button-icon-size',
+                ),
                 width: compVar('fab-menu-baseline', 'close-button-icon-size'),
                 height: compVar('fab-menu-baseline', 'close-button-icon-size'),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              animate={{ rotate: 0 }}
-              transition={springs.fastSpatial}
+              key={open ? 'close' : 'open'}
+              initial={reduced ? false : { rotate: open ? -45 : 45, scale: 0.8 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={reduced ? { duration: 0 } : springs.fastSpatial}
             >
               {open ? closeIcon : icon}
             </motion.span>

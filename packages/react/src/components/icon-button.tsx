@@ -63,13 +63,16 @@ function resolveIconColor(variant: IconButtonVariant, p: string, state: Interact
         : compVar(p, 'disabled-icon-color'),
     );
   }
-  if (state.selected) {
-    if (state.pressed) return compVar(p, 'selected-pressed-icon-color');
-    if (state.hovered) return compVar(p, 'selected-hover-icon-color');
-    if (state.focused) return compVar(p, 'selected-focus-icon-color');
-    return variant === 'filled' || variant === 'filled-tonal'
-      ? compVar(p, 'selected-icon-color')
-      : compVar(p, 'selected-color');
+  if (state.selected || variant === 'outlined') {
+    const prefix = state.selected ? 'selected-' : '';
+    const interaction = state.pressed
+      ? 'pressed-'
+      : state.hovered
+        ? 'hovered-'
+        : state.focused
+          ? 'focused-'
+          : '';
+    return compVar(p, `${prefix}${interaction}color`);
   }
   const unselected = variant === 'standard' ? 'unselected-' : '';
   if (state.pressed) return compVar(p, `${unselected}pressed-icon-color`);
@@ -113,9 +116,7 @@ function getIconButtonVariantStyles(
           ? disabledContainerMix(compVar(p, 'selected-disabled-container-color'))
           : compVar(p, 'selected-container-color')
         : 'transparent',
-      border: state.selected
-        ? 'none'
-        : `${outlineWidth} solid ${state.disabled ? disabledContainerMix(compVar(p, 'disabled-outline-color')) : compVar(p, 'outline-color')}`,
+      border: `${outlineWidth} solid ${state.selected ? 'transparent' : state.disabled ? disabledContainerMix(compVar(p, 'disabled-outline-color')) : compVar(p, 'outline-color')}`,
     };
   }
 
@@ -123,12 +124,13 @@ function getIconButtonVariantStyles(
 }
 
 function stateLayerTokens(p: string, selected: boolean) {
-  if (selected) {
+  if (selected || p === 'outlined-icon-button') {
+    const color = compVar(p, selected ? 'selected-color' : 'color');
     return {
-      hoverStateColor: compVar(p, 'selected-hover-state-layer-color'),
-      hoverStateOpacity: compVar(p, 'selected-hover-state-layer-opacity'),
-      pressedStateColor: compVar(p, 'selected-pressed-state-layer-color'),
-      pressedStateOpacity: compVar(p, 'selected-pressed-state-layer-opacity'),
+      hoverStateColor: color,
+      hoverStateOpacity: 'var(--md-sys-state-hover-state-layer-opacity)',
+      pressedStateColor: color,
+      pressedStateOpacity: 'var(--md-sys-state-pressed-state-layer-opacity)',
     };
   }
   const unselected = p === 'icon-button' ? 'unselected-' : '';
@@ -155,6 +157,7 @@ export function IconButton({
   onSelectedChange,
   onClick,
   className,
+  style,
   'data-testid': testId,
   ...nativeProps
 }: IconButtonProps) {
@@ -191,14 +194,22 @@ export function IconButton({
     height: tokens.height,
     boxSizing: 'border-box',
     flexShrink: 0,
-    paddingInlineStart: tokens.leadingSpace,
-    paddingInlineEnd: tokens.trailingSpace,
+    paddingInlineStart:
+      variant === 'outlined'
+        ? `calc(${tokens.leadingSpace} - ${tokens.outlineWidth})`
+        : tokens.leadingSpace,
+    paddingInlineEnd:
+      variant === 'outlined'
+        ? `calc(${tokens.trailingSpace} - ${tokens.outlineWidth})`
+        : tokens.trailingSpace,
     cursor: disabled ? 'not-allowed' : 'pointer',
     borderRadius: 'inherit',
     ...variantStyles,
+    ...style,
   };
 
   const iconStyle: CSSProperties = {
+    ['--m3-icon-size' as string]: tokens.iconSize,
     width: tokens.iconSize,
     height: tokens.iconSize,
     color: variantStyles.color,

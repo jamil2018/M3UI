@@ -88,6 +88,7 @@ function CalendarGrid({
   isDateUnavailable?: (date: CalendarDate) => boolean;
   months?: number;
 }) {
+  const rtl = useM3().direction === 'rtl';
   const prevMonth = useM3Message('common.previousMonth');
   const nextMonth = useM3Message('common.nextMonth');
   const [monthDirection, setMonthDirection] = useState<1 | -1>(1);
@@ -114,9 +115,18 @@ function CalendarGrid({
   const focusPending = useRef(false);
   const onKeyDown = (e: KeyboardEvent) => {
     if ((e.target as HTMLElement).getAttribute('role') !== 'gridcell') return;
-    const next = navigateGrid(state.focused, e.key, weekStartsOn, locale);
+    const key =
+      rtl && e.key === 'ArrowLeft'
+        ? 'ArrowRight'
+        : rtl && e.key === 'ArrowRight'
+          ? 'ArrowLeft'
+          : e.key;
+    const next = navigateGrid(state.focused, key, weekStartsOn, locale);
     if (next !== state.focused) {
       e.preventDefault();
+      if (next.month !== focused.month || next.year !== focused.year) {
+        setMonthDirection(next.compare(focused) < 0 ? -1 : 1);
+      }
       focusPending.current = true;
       setState({ ...state, focused: next });
     }
@@ -169,7 +179,7 @@ function CalendarGrid({
       >
         <IconButton
           aria-label={prevMonth}
-          icon={<Icon name="chevron_left" />}
+          icon={<Icon name={rtl ? 'chevron_right' : 'chevron_left'} />}
           variant="standard"
           onClick={() => {
             setMonthDirection(-1);
@@ -188,7 +198,7 @@ function CalendarGrid({
         </span>
         <IconButton
           aria-label={nextMonth}
-          icon={<Icon name="chevron_right" />}
+          icon={<Icon name={rtl ? 'chevron_left' : 'chevron_right'} />}
           variant="standard"
           onClick={() => {
             setMonthDirection(1);
@@ -199,9 +209,9 @@ function CalendarGrid({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={`${focused.year}-${focused.month}`}
-          initial={{ opacity: 0, x: monthDirection * 24 }}
+          initial={{ opacity: 0, x: monthDirection * (rtl ? -24 : 24) }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -monthDirection * 24 }}
+          exit={{ opacity: 0, x: -monthDirection * (rtl ? -24 : 24) }}
           transition={{ ...springs.defaultSpatial, opacity: springs.defaultEffects }}
           style={{
             display: 'flex',
@@ -663,12 +673,19 @@ export function DatePicker({
         <BasePopover.Trigger render={triggerNode as React.ReactElement} />
         <BasePopover.Portal>
           <M3PortalScope>
-            <BasePopover.Positioner sideOffset={4}>
+            <BasePopover.Positioner
+              sideOffset={4}
+              style={{ zIndex: 'calc(var(--m3-overlay-layer, 1100) + 1)' }}
+            >
               <PopupMotion>
                 <BasePopover.Popup
                   className={className}
                   data-testid={testId}
-                  style={calendarPopupStyle}
+                  style={{
+                    ...calendarPopupStyle,
+                    maxHeight: 'var(--available-height, calc(100dvh - 32px))',
+                    overflowY: 'auto',
+                  }}
                 >
                   {content}
                 </BasePopover.Popup>

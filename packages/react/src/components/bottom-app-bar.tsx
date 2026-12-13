@@ -1,4 +1,3 @@
-
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { springs } from '@m3ui/motion';
@@ -36,10 +35,8 @@ export function BottomAppBar({
   });
 
   const barStyle: CSSProperties = {
-    position: 'fixed',
-    bottom: 0,
-    insetInline: 0,
-    zIndex: 90,
+    position: 'relative',
+    boxSizing: 'border-box',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -59,13 +56,16 @@ export function BottomAppBar({
 
   const fabSlotStyle: CSSProperties = {
     position: 'absolute',
-    insetInlineEnd: compVar('fab-medium', 'container-width'),
-    bottom: `calc(${height} - ${compVar('fab-medium', 'container-height')} / 2)`,
+    insetInlineEnd: compVar('list', 'divider-leading-space'),
+    top: 0,
+    transform: 'translateY(-50%)',
   };
 
   return (
     <motion.div
-      animate={{ y: hidden ? '100%' : 0 }}
+      style={{ position: 'fixed', bottom: 0, insetInline: 0, zIndex: 90 }}
+      onFocusCapture={() => setHidden(false)}
+      animate={{ y: hideOnScroll && hidden ? (fab ? '175%' : '100%') : '0%' }}
       transition={springs.defaultSpatial}
       data-testid={testId}
     >

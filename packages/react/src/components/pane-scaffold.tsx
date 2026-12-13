@@ -1,11 +1,16 @@
-
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs } from '@m3ui/motion';
 import { Icon } from '@m3ui/icons';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { compVar } from '../lib/token-utils.js';
 import { useM3Message } from '../lib/i18n.js';
-import { useWindowSizeClass, sizeClassAtLeast, WindowSizeClassProvider, type WindowSizeClass } from '../lib/window-size-class.js';
+import {
+  useWindowSizeClass,
+  sizeClassAtLeast,
+  WindowSizeClassProvider,
+  type WindowSizeClass,
+} from '../lib/window-size-class.js';
 import { useM3 } from '../provider/m3-provider.js';
 import { IconButton } from './icon-button.js';
 
@@ -17,7 +22,7 @@ export interface PaneScaffoldProps {
   detail: ReactNode;
   /** Optional supporting pane content (supporting-pane layout). */
   supporting?: ReactNode;
-  /** Controlled detail visibility on compact. */
+  /** Controlled detail visibility on compact and medium layouts. */
   showDetail?: boolean;
   defaultShowDetail?: boolean;
   onShowDetailChange?: (show: boolean) => void;
@@ -43,10 +48,11 @@ export function PaneScaffold({
   'data-testid': testId,
 }: PaneScaffoldProps) {
   const { direction } = useM3();
+  const reduced = usePrefersReducedMotion();
   const { sizeClass } = useWindowSizeClass();
   const backLabel = useM3Message('pane.back');
-  const isCompact = !sizeClassAtLeast(sizeClass, 'medium');
-  const isDualPane = sizeClassAtLeast(sizeClass, 'expanded');
+  const isCompact = !sizeClassAtLeast(sizeClass, 'expanded');
+  const isDualPane = !isCompact;
 
   const [internalShowDetail, setInternalShowDetail] = useState(defaultShowDetail);
   const showDetail = controlledShowDetail ?? internalShowDetail;
@@ -64,6 +70,7 @@ export function PaneScaffold({
 
   const rootStyle: CSSProperties = {
     display: 'flex',
+    position: 'relative',
     flexDirection: isDualPane ? 'row' : 'column',
     height: '100%',
     minHeight: 320,
@@ -72,19 +79,27 @@ export function PaneScaffold({
     overflow: 'hidden',
   };
 
-  const paneStyle = (flex: number): CSSProperties => ({
+  const paneStyle = (flex: number, divider = true): CSSProperties => ({
     flex,
     minWidth: 0,
     overflow: 'auto',
-    borderInlineEnd: isDualPane ? `1px solid ${compVar('divider', 'color')}` : undefined,
+    borderInlineEnd: isDualPane && divider ? `1px solid ${compVar('divider', 'color')}` : undefined,
   });
 
   return (
-    <div className={className} data-testid={testId} data-layout={layout} data-size-class={sizeClass} style={rootStyle}>
+    <div
+      className={className}
+      data-testid={testId}
+      data-layout={layout}
+      data-size-class={sizeClass}
+      style={rootStyle}
+    >
       {(!isCompact || !showDetail) && (
-        <div style={paneStyle(isDualPane ? (layout === 'supporting-pane' ? 1 : 1) : 1)} data-testid="pane-list">
+        <div style={paneStyle(1)} data-testid="pane-list">
           {listTitle && (
-            <div style={{ padding: compVar('list', 'divider-leading-space'), fontWeight: 500 }}>{listTitle}</div>
+            <div style={{ padding: compVar('list', 'divider-leading-space'), fontWeight: 500 }}>
+              {listTitle}
+            </div>
           )}
           {list}
         </div>
@@ -96,22 +111,39 @@ export function PaneScaffold({
         </div>
       )}
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="wait">
         {(isDualPane || showDetail) && (
           <motion.div
             key="detail"
             initial={{ opacity: 0, x: isDualPane ? 0 : slideOffset }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: isDualPane ? 0 : slideOffset }}
-            transition={springs.defaultSpatial}
-            style={paneStyle(isDualPane ? 2 : 1)}
+            transition={reduced ? { duration: 0 } : springs.defaultSpatial}
+            style={{
+              ...paneStyle(isDualPane ? 2 : 1, false),
+              ...(isCompact
+                ? {
+                    position: 'absolute',
+                    inset: 0,
+                    background: compVar('list', 'item-container-color'),
+                  }
+                : {}),
+            }}
             data-testid="pane-detail"
           >
             {isCompact && (
-              <IconButton aria-label={backLabel} icon={<Icon name="arrow_back" />} variant="standard" onClick={handleBack} data-testid="pane-back" />
+              <IconButton
+                aria-label={backLabel}
+                icon={<Icon name={direction === 'rtl' ? 'arrow_forward' : 'arrow_back'} />}
+                variant="standard"
+                onClick={handleBack}
+                data-testid="pane-back"
+              />
             )}
             {detailTitle && (
-              <div style={{ padding: compVar('list', 'divider-leading-space'), fontWeight: 500 }}>{detailTitle}</div>
+              <div style={{ padding: compVar('list', 'divider-leading-space'), fontWeight: 500 }}>
+                {detailTitle}
+              </div>
             )}
             {detail}
           </motion.div>
@@ -134,7 +166,11 @@ export function PaneScaffoldRoot({
   style?: CSSProperties;
 }) {
   return (
-    <WindowSizeClassProvider defaultSizeClass={defaultSizeClass} className={className} style={style}>
+    <WindowSizeClassProvider
+      defaultSizeClass={defaultSizeClass}
+      className={className}
+      style={style}
+    >
       {children}
     </WindowSizeClassProvider>
   );

@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '../lib/selection-motion.js';
 import { Radio as BaseRadio } from '@base-ui/react/radio';
 import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group';
 import { motion } from 'motion/react';
@@ -33,6 +34,7 @@ export function Radio({
   className,
   'data-testid': testId,
 }: RadioProps) {
+  const { reduced, transition } = useSelectionMotion();
   const groupDisabled = useContext(RadioGroupDisabledContext);
   const disabled = disabledProp || groupDisabled;
   const groupValue = useContext(RadioGroupValueContext);
@@ -109,6 +111,8 @@ export function Radio({
             value={value}
             disabled={disabled}
             style={(state) => ({
+              boxSizing: 'border-box',
+              transition: transition(),
               width: iconSize,
               height: iconSize,
               borderRadius: sysShape('corner-full'),
@@ -149,7 +153,11 @@ export function Radio({
                       scale: state.checked ? 1 : 0,
                       opacity: state.checked ? 1 : 0,
                     }}
-                    transition={springs.fastSpatial}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { ...springs.fastSpatial, opacity: springs.fastEffects }
+                    }
                     style={dotStyle}
                   />
                 </span>

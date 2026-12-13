@@ -1,6 +1,8 @@
+import { useDirection } from '@base-ui/react/direction-provider';
 import { Slider as BaseSlider } from '@base-ui/react/slider';
 import { AnimatePresence, motion } from 'motion/react';
-import { springs, prefersReducedMotion } from '@m3ui/motion';
+import { CSS_MOTION, springs } from '@m3ui/motion';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   compVar,
@@ -44,11 +46,14 @@ function SliderThumbVisual({
   disabled,
   focused,
   pressed,
+  vertical,
 }: {
+  vertical: boolean;
   disabled: boolean;
   focused: boolean;
   pressed: boolean;
 }) {
+  const reduced = usePrefersReducedMotion();
   const thumbWidth = disabled
     ? compVar('slider', 'disabled-handle-width')
     : pressed
@@ -58,13 +63,13 @@ function SliderThumbVisual({
         : compVar('slider', 'handle-width');
 
   return (
-    <motion.div
-      animate={{
-        width: thumbWidth,
-        height: compVar('slider', 'handle-height'),
-      }}
-      transition={prefersReducedMotion() ? { duration: 0 } : springs.fastSpatial}
+    <div
       style={{
+        width: vertical ? compVar('slider', 'handle-height') : thumbWidth,
+        height: vertical ? thumbWidth : compVar('slider', 'handle-height'),
+        transition: reduced
+          ? 'none'
+          : `${vertical ? 'height' : 'width'} ${CSS_MOTION.duration.short2} ${CSS_MOTION.easing.emphasized}`,
         borderRadius: compVar('slider', 'handle-shape'),
         background: disabled
           ? compVar('slider', 'disabled-handle-color')
@@ -91,6 +96,7 @@ function StopDots({
   isVertical: boolean;
   disabled: boolean;
 }) {
+  const rtl = useDirection() === 'rtl';
   const stopCount = (max - min) / step;
   const isDiscrete = step > 1 && stopCount <= 20;
   const low = values[0] ?? min;
@@ -162,7 +168,7 @@ function StopDots({
             : {
                 top: '50%',
                 insetInlineStart: `${pct}%`,
-                transform: 'translate(-50%, -50%)',
+                transform: rtl ? 'translate(50%, -50%)' : 'translate(-50%, -50%)',
               }),
         }}
       />,
@@ -365,6 +371,7 @@ export function Slider({
   className,
   'data-testid': testId,
 }: SliderProps) {
+  const reduced = usePrefersReducedMotion();
   const min = centered ? (minProp ?? -100) : (minProp ?? 0);
   const max = maxProp ?? 100;
   const [hoveredThumbIndex, setHoveredThumbIndex] = useState<number | null>(null);
@@ -440,6 +447,7 @@ export function Slider({
       onPointerDown: () => {
         setPressedThumbIndex(index);
       },
+      onPointerCancel: () => setPressedThumbIndex(null),
       onPointerUp: () => {
         setPressedThumbIndex(null);
       },
@@ -463,7 +471,8 @@ export function Slider({
     const isThumbHovered = hoveredThumbIndex === index;
     const isThumbPressed = pressedThumbIndex === index;
     const isThumbFocused = focusedThumbIndex === index;
-    const visible = showValueIndicator && (isThumbHovered || isThumbPressed || isThumbFocused);
+    const visible =
+      !disabled && showValueIndicator && (isThumbHovered || isThumbPressed || isThumbFocused);
 
     return (
       <AnimatePresence>
@@ -473,7 +482,9 @@ export function Slider({
             initial={{ opacity: 0, scale: 0.6, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.6, y: 8 }}
-            transition={springs.fastSpatial}
+            transition={
+              reduced ? { duration: 0 } : { ...springs.fastSpatial, opacity: springs.fastEffects }
+            }
             style={{
               ...valueIndicatorStyle,
               ...(isVertical
@@ -539,6 +550,7 @@ export function Slider({
           <>
             <BaseSlider.Thumb {...thumbProps(0)} index={0}>
               <SliderThumbVisual
+                vertical={isVertical}
                 disabled={disabled}
                 focused={focusedThumbIndex === 0}
                 pressed={pressedThumbIndex === 0}
@@ -547,6 +559,7 @@ export function Slider({
             </BaseSlider.Thumb>
             <BaseSlider.Thumb {...thumbProps(1)} index={1}>
               <SliderThumbVisual
+                vertical={isVertical}
                 disabled={disabled}
                 focused={focusedThumbIndex === 1}
                 pressed={pressedThumbIndex === 1}
@@ -557,6 +570,7 @@ export function Slider({
         ) : (
           <BaseSlider.Thumb {...thumbProps(0)}>
             <SliderThumbVisual
+              vertical={isVertical}
               disabled={disabled}
               focused={focusedThumbIndex === 0}
               pressed={pressedThumbIndex === 0}

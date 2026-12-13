@@ -1,9 +1,10 @@
-
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { springs } from '@m3ui/motion';
 import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { compVar, elevationShadow } from '../lib/token-utils.js';
+import { useSelectionMotion } from '../lib/selection-motion.js';
+import { StateLayer } from '../lib/state-layer.js';
 import { useRegisterInset } from '../lib/inset-context.js';
 
 export type ToolbarVariant = 'docked' | 'floating';
@@ -37,9 +38,7 @@ export function Toolbar({
 
   useRegisterInset(
     'bottom',
-    isFloating && !hideOnScroll
-      ? compVar('floating-toolbar', 'container-external-padding')
-      : '0px',
+    isFloating && !hideOnScroll ? compVar('floating-toolbar', 'container-external-padding') : '0px',
   );
 
   const { scrollY } = useScroll({ container: scrollTarget });
@@ -48,13 +47,15 @@ export function Toolbar({
 
   useMotionValueEvent(scrollY, 'change', (y) => {
     if (!hideOnScroll || !isFloating) return;
-    if (y > lastYRef.current + 8) setHidden(true);
-    else if (y < lastYRef.current - 8) setHidden(false);
+    // Accumulate fine-grained trackpad deltas until the threshold is crossed.
+    if (y > 0 && Math.abs(y - lastYRef.current) < 8) return;
+    setHidden(y > 0 && y > lastYRef.current);
     lastYRef.current = y;
   });
 
   const dockedStyle: CSSProperties = {
     display: 'flex',
+    boxSizing: 'border-box',
     flexDirection: isVertical ? 'column' : 'row',
     alignItems: 'center',
     gap: compVar('docked-toolbar', 'container-min-spacing'),
@@ -68,6 +69,7 @@ export function Toolbar({
 
   const floatingStyle: CSSProperties = {
     display: 'inline-flex',
+    boxSizing: 'border-box',
     flexDirection: isVertical ? 'column' : 'row',
     alignItems: 'center',
     gap: compVar('floating-toolbar', 'container-between-space'),
@@ -84,16 +86,25 @@ export function Toolbar({
 
   const barStyle = isFloating ? floatingStyle : dockedStyle;
 
-  const motionProps = isFloating && hideOnScroll
-    ? {
-        animate: { y: hidden ? 120 : 0, opacity: hidden ? 0 : 1 },
-        transition: springs.defaultSpatial,
-        style: { ...barStyle, position: 'fixed' as const, bottom: compVar('floating-toolbar', 'container-external-padding'), left: '50%', x: '-50%', zIndex: 100 },
-      }
-    : { style: barStyle };
+  const motionProps =
+    isFloating && hideOnScroll
+      ? {
+          animate: { y: hidden ? 120 : 0, opacity: hidden ? 0 : 1 },
+          transition: springs.defaultSpatial,
+          style: {
+            ...barStyle,
+            margin: 0,
+            position: 'fixed' as const,
+            bottom: compVar('floating-toolbar', 'container-external-padding'),
+            left: '50%',
+            x: '-50%',
+            zIndex: 100,
+          },
+        }
+      : { style: barStyle };
 
   return (
-    <motion.div {...motionProps}>
+    <motion.div {...motionProps} onFocusCapture={() => setHidden(false)}>
       <BaseToolbar.Root
         className={className}
         orientation={orientation}
@@ -124,41 +135,23 @@ export function ToolbarButton({
   'aria-label': ariaLabel,
   className,
 }: ToolbarButtonProps) {
-  const style: CSSProperties = vibrant
-    ? {
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minWidth: '40px',
-        minHeight: '40px',
-        background: selected
-          ? compVar('floating-toolbar', 'vibrant-button-selected-container-color')
-          : 'transparent',
-        color: selected
-          ? compVar('floating-toolbar', 'vibrant-button-selected-icon-color')
-          : compVar('floating-toolbar', 'vibrant-button-unselected-icon-color'),
-        border: 'none',
-        borderRadius: compVar('floating-toolbar', 'container-shape'),
-        padding: compVar('floating-toolbar', 'container-leading-space'),
-        cursor: 'pointer',
-      }
-    : {
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minWidth: '40px',
-        minHeight: '40px',
-        background: selected
-          ? compVar('navigation-bar', 'item-active-indicator-color')
-          : 'transparent',
-        color: selected
-          ? compVar('navigation-bar', 'item-active-icon-color')
-          : 'inherit',
-        border: 'none',
-        padding: compVar('floating-toolbar', 'container-leading-space'),
-        cursor: 'pointer',
-        borderRadius: compVar('floating-toolbar', 'container-shape'),
-      };
+  const { transition } = useSelectionMotion();
+  const style: CSSProperties = {
+    display: 'inline-flex',
+    background: selected
+      ? vibrant
+        ? compVar('floating-toolbar', 'vibrant-button-selected-container-color')
+        : compVar('navigation-bar', 'item-active-indicator-color')
+      : 'transparent',
+    color: vibrant
+      ? compVar('floating-toolbar', selected ? 'vibrant-button-selected-icon-color' : 'vibrant-button-unselected-icon-color')
+      : selected ? compVar('navigation-bar', 'item-active-icon-color') : 'inherit',
+    border: 'none',
+    padding: 0,
+    borderRadius: compVar('floating-toolbar', 'container-shape'),
+    cursor: 'pointer',
+    transition: transition(),
+  };
 
   return (
     <BaseToolbar.Button
@@ -168,7 +161,20 @@ export function ToolbarButton({
       onClick={onClick}
       style={style}
     >
-      {children}
+      <StateLayer
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
+          minWidth: 40,
+          minHeight: 40,
+          padding: compVar('floating-toolbar', 'container-leading-space'),
+          borderRadius: 'inherit',
+        }}
+      >
+        {children}
+      </StateLayer>
     </BaseToolbar.Button>
   );
 }

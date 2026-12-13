@@ -39,7 +39,9 @@ function getDateSegments(locale: string): {
   order: ('day' | 'month' | 'year')[];
   separator: string;
 } {
-  const parts = new Intl.DateTimeFormat(locale).formatToParts(new Date(2024, 11, 31));
+  const parts = new Intl.DateTimeFormat(locale, { calendar: 'gregory' }).formatToParts(
+    new Date(2024, 11, 31),
+  );
   const order: ('day' | 'month' | 'year')[] = [];
   let separator = '/';
   for (const p of parts) {
@@ -53,16 +55,30 @@ function getDateSegments(locale: string): {
 }
 
 function formatCalendarDate(date: CalendarDate, locale: string): string {
-  const jsDate = new Date(date.year, date.month - 1, date.day);
+  const jsDate = date.toDate('UTC');
   return new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    calendar: 'gregory',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(jsDate);
 }
 
+// Normalize the locale's decimal digits before applying the date mask.
+function normalizeDigits(raw: string, locale: string) {
+  if (!/[^0-9./ -]/.test(raw)) return raw;
+  const digits = Array.from(
+    new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210),
+  );
+  return Array.from(raw, (char) => {
+    const index = digits.indexOf(char);
+    return index < 0 ? char : String(9 - index);
+  }).join('');
+}
+
 function parseInputValue(raw: string, locale: string): CalendarDate | null {
-  const trimmed = raw.trim();
+  const trimmed = normalizeDigits(raw, locale).trim();
   if (!trimmed) return null;
   const { order, separator } = getDateSegments(locale);
   const segments = trimmed.split(separator);
@@ -81,10 +97,12 @@ function parseInputValue(raw: string, locale: string): CalendarDate | null {
     if (val == null) return;
     if (seg === 'day') day = val;
     if (seg === 'month') month = val;
-    if (seg === 'year') year = val < 100 ? 2000 + val : val;
+    if (seg === 'year') year = val;
   });
   try {
-    return parseDate(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+    return parseDate(
+      `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    );
   } catch {
     return null;
   }
@@ -97,7 +115,7 @@ function segmentLength(seg: 'day' | 'month' | 'year'): number {
 function maskInput(raw: string, locale: string): string {
   const { order, separator } = getDateSegments(locale);
   const maxLen = order.reduce((sum, seg) => sum + segmentLength(seg), 0);
-  const digits = raw.replace(/\D/g, '').slice(0, maxLen);
+  const digits = normalizeDigits(raw, locale).replace(/\D/g, '').slice(0, maxLen);
   let result = '';
   let idx = 0;
   for (let i = 0; i < order.length; i++) {
@@ -133,11 +151,17 @@ export function DateInput({
   const { locale: ctxLocale } = useM3I18n();
   const locale = localeProp ?? ctxLocale;
   const invalidMsg = useM3Message('dateInput.invalidDate');
-  const placeholder = useM3Message('dateInput.placeholder');
+  const hint = useM3Message('dateInput.placeholder');
+  const { order, separator } = getDateSegments(locale);
+  const placeholder =
+    hint === 'MM/DD/YYYY'
+      ? order.map((segment) => ({ day: 'DD', month: 'MM', year: 'YYYY' })[segment]).join(separator)
+      : hint;
 
-  const initialText =
-    (value ?? defaultValue) != null ? formatCalendarDate((value ?? defaultValue)!, locale) : '';
-  const [internalText, setInternalText] = useState(initialText);
+  const initial = value === undefined ? defaultValue : value;
+  const [internalText, setInternalText] = useState(() =>
+    initial ? formatCalendarDate(initial, locale) : '',
+  );
   const [error, setError] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -146,7 +170,13 @@ export function DateInput({
   const [previous, setPrevious] = useState({ valueKey, locale });
   if (previous.valueKey !== valueKey || previous.locale !== locale) {
     setPrevious({ valueKey, locale });
-    if (value !== undefined) setInternalText(value ? formatCalendarDate(value, locale) : '');
+    if (value !== undefined) {
+      setInternalText(value ? formatCalendarDate(value, locale) : '');
+      setError(false);
+    } else {
+      const parsed = parseInputValue(internalText, previous.locale);
+      if (parsed) setInternalText(formatCalendarDate(parsed, locale));
+    }
   }
   const textValue = internalText;
 

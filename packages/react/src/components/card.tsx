@@ -1,3 +1,5 @@
+import { CSS_MOTION } from '@m3ui/motion';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
 import { SurfaceAction } from '../lib/surface-action.js';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { compVar, compElevation } from '../lib/token-utils.js';
@@ -54,9 +56,11 @@ export function Card({
   const [focused, setFocused] = useState(false);
   const [pressed, setPressed] = useState(false);
 
+  const reducedMotion = usePrefersReducedMotion();
+  const [dragging, setDragging] = useState(false);
   const interactiveElevation = interactive || draggable;
   const boxShadow = interactiveElevation
-    ? cardElevation(variant, { draggable, pressed, hovered, focused })
+    ? cardElevation(variant, { draggable: dragging, pressed, hovered, focused })
     : compElevation(`${variant}-card`, 'container-elevation');
 
   const cardStyle: CSSProperties = {
@@ -64,12 +68,17 @@ export function Card({
     borderRadius: CARD_SHAPE[variant],
     background: CARD_COLOR[variant],
     boxShadow,
+    boxSizing: 'border-box',
+    transition:
+      interactiveElevation && !reducedMotion
+        ? `box-shadow ${CSS_MOTION.duration.short3} ${CSS_MOTION.easing.standard}`
+        : 'none',
     border:
       variant === 'outlined'
         ? `${compVar('outlined-card', 'outline-width')} solid ${compVar('outlined-card', 'outline-color')}`
         : 'none',
     overflow: 'hidden',
-    cursor: interactive ? 'pointer' : draggable ? 'grab' : undefined,
+    cursor: dragging ? 'grabbing' : interactive ? 'pointer' : draggable ? 'grab' : undefined,
     width: '100%',
     ...style,
   };
@@ -79,7 +88,15 @@ export function Card({
       className={interactive ? undefined : className}
       data-testid={interactive ? undefined : testId}
       style={cardStyle}
-      data-dragging={draggable || undefined}
+      draggable={draggable || undefined}
+      data-dragging={dragging || undefined}
+      onDragStart={(event) => {
+        if (draggable && event.target === event.currentTarget) setDragging(true);
+      }}
+      onDragEnd={() => {
+        setDragging(false);
+        setPressed(false);
+      }}
       onMouseEnter={() => interactiveElevation && setHovered(true)}
       onMouseLeave={() => {
         setHovered(false);

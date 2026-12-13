@@ -11,7 +11,14 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { buttonSizeTokens, compVar, type ButtonSize, typeStyle } from '../lib/token-utils.js';
+import {
+  buttonSizeTokens,
+  compVar,
+  disabledContainerMix,
+  disabledContentMix,
+  type ButtonSize,
+  typeStyle,
+} from '../lib/token-utils.js';
 import { PressableShell } from '../lib/pressable-shell.js';
 import { EXPRESSIVE_PATTERNS } from '@m3ui/shapes';
 
@@ -50,9 +57,11 @@ const BUTTON_VARIANT_PREFIX: Record<ButtonGroupButtonVariant, string> = {
   outlined: 'outlined-button',
 };
 
-function useGroupTokens(variant: ButtonGroupVariant) {
+function groupTokensFor(variant: ButtonGroupVariant, size: ButtonSize) {
+  const sizeHeight = buttonSizeTokens(size).height;
   if (variant === 'connected') {
-    const height = compVar('connected-button-group-small', 'container-height');
+    const height =
+      size === 'sm' ? compVar('connected-button-group-small', 'container-height') : sizeHeight;
     return {
       betweenSpace: compVar('connected-button-group-small', 'between-space'),
       height,
@@ -60,7 +69,7 @@ function useGroupTokens(variant: ButtonGroupVariant) {
       innerCorner: compVar('connected-button-group-small', 'inner-corner-corner-size'),
     };
   }
-  const height = compVar('button-group-small', 'container-height');
+  const height = size === 'sm' ? compVar('button-group-small', 'container-height') : sizeHeight;
   return {
     betweenSpace: compVar('button-group-small', 'between-space'),
     height,
@@ -80,11 +89,11 @@ export function ButtonGroup({
   children,
   variant = 'standard',
   buttonVariant = 'filled',
-  size = 'md',
+  size = 'sm',
   className,
   'data-testid': testId,
 }: ButtonGroupProps) {
-  const tokens = useGroupTokens(variant);
+  const tokens = groupTokensFor(variant, size);
   const items = Children.toArray(children);
   const [pressedIndex, setPressedIndex] = useState<number | null>(null);
   const reducedMotion = useReducedMotionConfig();
@@ -114,8 +123,13 @@ export function ButtonGroup({
             style={{ display: 'flex', flexBasis: '0%', flexGrow: 1, flexShrink: 1, minWidth: 0 }}
             animate={{ flexGrow: flex }}
             transition={reducedMotion ? { duration: 0 } : springs.fastSpatial}
-            onPointerDown={() => {
-              if (!(child.props as ButtonGroupItemProps).disabled) setPressedIndex(index);
+            onPointerDown={(event) => {
+              if (
+                event.button === 0 &&
+                event.isPrimary !== false &&
+                !(child.props as ButtonGroupItemProps).disabled
+              )
+                setPressedIndex(index);
             }}
             onPointerUp={() => {
               setPressedIndex(null);
@@ -162,13 +176,21 @@ export function ButtonGroupItem({
   isPressed = false,
   groupVariant = 'standard',
   buttonVariant = 'filled',
-  size = 'md',
+  size = 'sm',
 }: ButtonGroupItemProps) {
   const direction = useDirection();
-  const groupTokens = useGroupTokens(groupVariant);
+  const groupTokens = groupTokensFor(groupVariant, size);
   const sizeTokens = buttonSizeTokens(size);
   const p = BUTTON_VARIANT_PREFIX[buttonVariant];
-  const pressedShape = compVar('button-medium', 'pressed-container-shape');
+  const pressedShape =
+    groupVariant === 'connected'
+      ? connectedRadii(
+          direction === 'rtl' ? isLast : isFirst,
+          direction === 'rtl' ? isFirst : isLast,
+          sizeTokens.pressedShape,
+          compVar('connected-button-group-small', 'pressed-inner-corner-corner-size'),
+        )
+      : sizeTokens.pressedShape;
 
   const restRadius =
     groupVariant === 'connected'
@@ -193,16 +215,17 @@ export function ButtonGroupItem({
       buttonVariant === 'outlined'
         ? 'transparent'
         : disabled
-          ? compVar(p, 'disabled-container-color')
+          ? disabledContainerMix(compVar(p, 'disabled-container-color'))
           : compVar(p, 'container-color'),
-    color: disabled ? compVar(p, 'disabled-label-text-color') : compVar(p, 'label-text-color'),
+    color: disabled
+      ? disabledContentMix(compVar(p, 'disabled-label-text-color'))
+      : compVar(p, 'label-text-color'),
     border:
       buttonVariant === 'outlined'
-        ? `${sizeTokens.outlineWidth} solid ${disabled ? compVar(p, 'disabled-outline-color') : compVar(p, 'outline-color')}`
+        ? `${sizeTokens.outlineWidth} solid ${disabled ? disabledContainerMix(compVar(p, 'disabled-outline-color')) : compVar(p, 'outline-color')}`
         : 'none',
     borderRadius: 'inherit',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 'var(--md-sys-state-disabled-content-opacity)' : 1,
   };
 
   return (
@@ -216,7 +239,7 @@ export function ButtonGroupItem({
       hoverStateOpacity={compVar(p, 'hover-state-layer-opacity')}
       pressedStateColor={compVar(p, 'pressed-state-layer-color')}
       pressedStateOpacity={compVar(p, 'pressed-state-layer-opacity')}
-      style={{ display: 'flex', width: '100%', borderRadius: restRadius }}
+      style={{ display: 'flex', width: '100%' }}
       data-testid={testId}
     >
       <BaseButton

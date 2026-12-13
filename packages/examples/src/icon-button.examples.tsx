@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Icon, IconButton } from '@m3ui/react';
 import { demoCaption, demoColumn, demoRow } from './demo-chrome';
 import type { ComponentExampleDefinition } from './types';
@@ -5,6 +6,7 @@ import type { ComponentExampleDefinition } from './types';
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 function IconButtonVariantsExample() {
+  const [favorite, setFavorite] = useState(true);
   return (
     <div style={demoColumn}>
       <p style={demoCaption}>Hover, focus, or press to preview state layers.</p>
@@ -14,10 +16,11 @@ function IconButtonVariantsExample() {
         <IconButton aria-label="Tonal" icon={<Icon name="favorite" />} variant="filled-tonal" />
         <IconButton
           aria-label="Outlined toggle"
-          icon={<Icon name="favorite" fill={1} />}
+          icon={<Icon name="favorite" fill={favorite ? 1 : 0} />}
           variant="outlined"
           toggle
-          selected
+          selected={favorite}
+          onSelectedChange={setFavorite}
         />
       </div>
     </div>

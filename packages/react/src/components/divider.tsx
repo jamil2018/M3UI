@@ -1,4 +1,3 @@
-
 import { Separator } from '@base-ui/react/separator';
 import { type CSSProperties } from 'react';
 import { compVar } from '../lib/token-utils.js';
@@ -33,7 +32,7 @@ export function Divider({
       variant === 'full-width'
         ? '100%'
         : variant === 'inset'
-          ? `calc(100% - ${compVar('list', 'divider-leading-space')} * 2)`
+          ? `calc(100% - ${compVar('list', 'divider-leading-space')})`
           : `calc(100% - ${compVar('list-divider', 'leading-space')} - ${compVar('list-divider', 'trailing-space')})`,
     marginInlineStart:
       variant === 'inset'

@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '../lib/selection-motion.js';
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { CheckboxGroup as BaseCheckboxGroup } from '@base-ui/react/checkbox-group';
 import { AnimatePresence, motion } from 'motion/react';
@@ -163,7 +164,11 @@ export function Checkbox({
   const haloSize = compVar('checkbox', 'state-layer-size');
   const haloShape = compVar('checkbox', 'state-layer-shape');
 
+  const { reduced, transition } = useSelectionMotion();
   const boxStyle: CSSProperties = {
+    boxSizing: 'border-box',
+    padding: 0,
+    transition: transition(),
     width: compVar('checkbox', 'container-size'),
     height: compVar('checkbox', 'container-size'),
     borderRadius: compVar('checkbox', 'container-shape'),
@@ -245,7 +250,15 @@ export function Checkbox({
               setHovered(false);
               setPressed(false);
             }}
-            onPointerDown={() => !disabled && setPressed(true)}
+            onPointerDown={(event) => {
+              if (!disabled && event.button === 0 && event.isPrimary !== false) setPressed(true);
+            }}
+            onPointerCancel={() => setPressed(false)}
+            onKeyDown={(event) => {
+              if (!disabled && event.key === ' ') setPressed(true);
+            }}
+            onKeyUp={() => setPressed(false)}
+            onBlur={() => setPressed(false)}
             onPointerUp={() => setPressed(false)}
             name={name}
             value={value}
@@ -272,7 +285,7 @@ export function Checkbox({
                       initial={{ pathLength: 0, opacity: 0 }}
                       animate={{ pathLength: 1, opacity: 1 }}
                       exit={{ pathLength: 0, opacity: 0 }}
-                      transition={springs.fastEffects}
+                      transition={reduced ? { duration: 0 } : springs.fastEffects}
                     />
                   </svg>
                 )}

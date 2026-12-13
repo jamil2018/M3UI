@@ -73,18 +73,20 @@ export function TextField({
   const [internalValue, setInternalValue] = useState(defaultValue ?? '');
   const currentValue = value ?? internalValue;
   const hasValue = currentValue.length > 0;
-  const floated = focused || hasValue;
+  // A resting label would sit on top of the leading content.
+  const floated = focused || hasValue || Boolean(leadingIcon || prefix);
   const notched = variant === 'outlined' && Boolean(label);
 
   const prefixToken = fieldTokenPrefix(variant);
   const interaction = { disabled, error, focused, hovered };
 
+  const contentOffset = label && variant === 'filled' ? 16 : undefined;
   const containerStyle: CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     gap: 0,
     width: '100%',
-    minWidth: 200,
+    minWidth: 0,
   };
 
   const inputStyle: CSSProperties = {
@@ -125,9 +127,20 @@ export function TextField({
           floated={floated}
         />
         {leadingIcon && (
-          <span style={fieldIconStyles(prefixToken, interaction)}>{leadingIcon}</span>
+          <span style={{ ...fieldIconStyles(prefixToken, interaction), marginTop: contentOffset }}>
+            {leadingIcon}
+          </span>
         )}
-        {prefix && <span style={fieldAffixStyles(prefixToken, 'prefix')}>{prefix}</span>}
+        {prefix && (
+          <span
+            style={{
+              ...fieldAffixStyles(prefixToken, 'prefix'),
+              paddingTop: contentOffset,
+            }}
+          >
+            {prefix}
+          </span>
+        )}
         {label && (
           <FieldFloatingLabel
             variant={variant}
@@ -179,7 +192,16 @@ export function TextField({
             style={inputStyle}
           />
         )}
-        {suffix && <span style={fieldAffixStyles(prefixToken, 'suffix')}>{suffix}</span>}
+        {suffix && (
+          <span
+            style={{
+              ...fieldAffixStyles(prefixToken, 'suffix'),
+              paddingTop: contentOffset,
+            }}
+          >
+            {suffix}
+          </span>
+        )}
         {trailingIcon && (
           <span style={fieldTrailingIconStyles(prefixToken, interaction)}>{trailingIcon}</span>
         )}

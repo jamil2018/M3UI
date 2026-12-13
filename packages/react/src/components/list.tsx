@@ -21,10 +21,13 @@ export function List({ children, className, 'data-testid': testId }: ListProps) 
       data-testid={testId}
       style={{
         listStyle: 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        rowGap: compVar('list', 'segmented-gap'),
         margin: 0,
         padding: 0,
         width: '100%',
-        minWidth: 240,
+        minWidth: 0,
         borderRadius: compVar('list', 'container-shape'),
         background: compVar('list', 'item-container-color'),
       }}
@@ -72,6 +75,9 @@ export function ListItem({
     display: 'flex',
     alignItems: 'center',
     gap: compVar('list', 'item-between-space'),
+    boxSizing: 'border-box',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
     paddingBlockStart: compVar('list', 'item-top-space'),
     paddingBlockEnd: compVar('list', 'item-bottom-space'),
     paddingInlineStart: compVar('list-item', 'leading-space'),
@@ -89,13 +95,6 @@ export function ListItem({
           : compVar('list-item', 'one-line-container-height'),
     cursor: interactive ? 'pointer' : undefined,
     position: 'relative',
-    width: '100%',
-  };
-
-  const contentLayout: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: compVar('list', 'item-between-space'),
     width: '100%',
   };
 
@@ -133,6 +132,10 @@ export function ListItem({
 
   const trailingStyle: CSSProperties = {
     ...iconStyle,
+    width: 'auto',
+    height: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
     color: selected
       ? compVar('list', 'item-selected-trailing-icon-color')
       : compVar('list-item', 'trailing-icon-color'),
@@ -151,17 +154,12 @@ export function ListItem({
   );
 
   const item = (
-    <li className={className} data-testid={testId} style={itemStyle}>
+    <li className={className} data-testid={testId} style={interactive ? undefined : itemStyle}>
       {interactive ? (
         <FocusRing
           style={{ width: '100%', display: 'flex', ...focusRingAttachmentStyle(itemShape) }}
         >
-          <Ripple
-            style={{
-              ...contentLayout,
-              borderRadius: 'inherit',
-            }}
-          >
+          <Ripple style={itemStyle}>
             <SurfaceAction onClick={onClick}>{itemContent}</SurfaceAction>
           </Ripple>
         </FocusRing>

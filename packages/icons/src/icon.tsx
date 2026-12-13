@@ -21,17 +21,19 @@ export function Icon({
   weight = 400,
   grade = 0,
   opsz = 24,
-  size = 24,
+  size,
   className,
   style,
   ...props
 }: IconProps) {
+  // Explicit icon sizes win over the containing control's size token.
+  const dimension = size ?? 'var(--m3-icon-size, 24px)';
   const iconStyle: CSSProperties = {
     fontFamily: 'Material Symbols Outlined',
     fontVariationSettings: `'FILL' ${String(fill)}, 'wght' ${String(weight)}, 'GRAD' ${String(grade)}, 'opsz' ${String(opsz)}`,
-    fontSize: size,
-    width: size,
-    height: size,
+    fontSize: dimension,
+    width: dimension,
+    height: dimension,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -55,7 +57,12 @@ export function Icon({
 /** Load Material Symbols font — call once in app root */
 export function loadMaterialSymbols(): void {
   if (typeof document === 'undefined') return;
-  if (Array.from(document.fonts ?? []).some((face) => face.family.replaceAll('"', '') === 'Material Symbols Outlined')) return;
+  if (
+    Array.from(document.fonts ?? []).some(
+      (face) => face.family.replaceAll('"', '') === 'Material Symbols Outlined',
+    )
+  )
+    return;
   const id = 'm3ui-material-symbols';
   if (document.getElementById(id)) return;
 

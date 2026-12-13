@@ -121,7 +121,7 @@ export type { NavigationBarProps, NavigationDestination } from './components/nav
 export { NavigationRail } from './components/navigation-rail.js';
 export type { NavigationRailProps, NavigationRailDestination, NavigationRailMode } from './components/navigation-rail.js';
 
-export { NavigationDrawer, NavigationDrawerTrigger } from './components/navigation-drawer.js';
+export { NavigationDrawer, NavigationDrawerTrigger, NavigationModal } from './components/navigation-drawer.js';
 export type {
   NavigationDrawerProps,
   NavigationDrawerItem,
@@ -291,6 +291,7 @@ export {
 export { MenuMotionPopup } from './lib/menu-motion.js';
 export type { MenuMotionPopupProps } from './lib/menu-motion.js';
 export { usePrefersReducedMotion } from './lib/use-reduced-motion.js';
+export { useSelectionMotion } from './lib/selection-motion.js';
 export { modalPopupLayout } from './lib/modal-layout.js';
 export { composeRefs, usePopupWaapiAnimation } from './lib/use-popup-waapi.js';
 

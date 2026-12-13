@@ -33,7 +33,9 @@ export function Badge({
         background: compVar('badge', 'color'),
         display: 'inline-block',
       }
-      : {
+    : {
+        direction: 'ltr',
+        unicodeBidi: 'isolate',
         minWidth: compVar('badge', 'large-size'),
         height: compVar('badge', 'large-size'),
         paddingInline:
@@ -50,20 +52,26 @@ export function Badge({
   if (children != null) {
     const showOverlay = isDot || showLarge;
     return (
-      <span className={className} data-testid={testId} style={{ position: 'relative', display: 'inline-flex' }}>
+      <span
+        className={className}
+        data-testid={testId}
+        style={{ position: 'relative', display: 'inline-flex' }}
+      >
         {children}
         {showOverlay && (
           <span
             style={{
               ...badgeOrDotStyle,
               position: 'absolute',
+              pointerEvents: 'none',
               top: isDot ? 0 : -4,
               insetInlineEnd: isDot ? 0 : -6,
+              direction: 'inherit',
             }}
             aria-hidden={isDot || undefined}
             aria-label={showLarge ? `${display} notifications` : undefined}
           >
-            {showLarge ? display : null}
+            {showLarge ? <bdi dir="ltr">{display}</bdi> : null}
           </span>
         )}
       </span>
@@ -77,7 +85,12 @@ export function Badge({
   if (!showLarge) return null;
 
   return (
-    <span className={className} data-testid={testId} style={badgeOrDotStyle} aria-label={`${display} notifications`}>
+    <span
+      className={className}
+      data-testid={testId}
+      style={badgeOrDotStyle}
+      aria-label={`${display} notifications`}
+    >
       {display}
     </span>
   );

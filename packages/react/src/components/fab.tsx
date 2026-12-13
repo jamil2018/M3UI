@@ -2,7 +2,8 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { type ComponentPropsWithRef } from 'react';
 import { Button as BaseButton } from '@base-ui/react/button';
 import { AnimatePresence, motion } from 'motion/react';
-import { springs } from '@m3ui/motion';
+import { usePrefersReducedMotion } from '../lib/use-reduced-motion.js';
+import { CSS_MOTION, springs } from '@m3ui/motion';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { compVar, compElevation, sysColor, sysShape, typeStyle } from '../lib/token-utils.js';
 import { PressableShell } from '../lib/pressable-shell.js';
@@ -130,9 +131,11 @@ export function Fab({
   disabled = false,
   onClick,
   className,
+  style,
   'data-testid': testId,
   ...nativeProps
 }: FabProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -159,9 +162,13 @@ export function Fab({
     border: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
     boxShadow: disabled ? 'none' : elevation,
+    transition: reducedMotion
+      ? 'none'
+      : `box-shadow ${CSS_MOTION.duration.short3} ${CSS_MOTION.easing.standard}`,
   };
 
   const iconStyle: CSSProperties = {
+    ['--m3-icon-size' as string]: compVar(sizePrefix, 'icon-size'),
     width: compVar(sizePrefix, 'icon-size'),
     height: compVar(sizePrefix, 'icon-size'),
     display: 'inline-flex',
@@ -188,7 +195,7 @@ export function Fab({
         disabled={disabled}
         onClick={onClick}
         className={className}
-        style={fabStyle}
+        style={{ ...fabStyle, ...style }}
         {...mergeProps(nativeProps, {
           onMouseEnter: () => !disabled && setHovered(true),
           onMouseLeave: () => {
@@ -253,9 +260,11 @@ export function ExtendedFab({
   disabled = false,
   onClick,
   className,
+  style,
   'data-testid': testId,
   ...nativeProps
 }: ExtendedFabProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -276,7 +285,7 @@ export function ExtendedFab({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: expanded ? compVar(sizePrefix, 'icon-label-space') : 0,
+    gap: 0,
     height: compVar(sizePrefix, 'container-height'),
     paddingInlineStart: compVar(sizePrefix, 'leading-space'),
     paddingInlineEnd: expanded
@@ -293,10 +302,14 @@ export function ExtendedFab({
     border: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
     boxShadow: disabled ? 'none' : elevation,
+    transition: reducedMotion
+      ? 'none'
+      : `box-shadow ${CSS_MOTION.duration.short3} ${CSS_MOTION.easing.standard}`,
     ...typeStyle(EXTENDED_FAB_TYPE[size]),
   };
 
   const iconStyle: CSSProperties = {
+    ['--m3-icon-size' as string]: compVar(sizePrefix, 'icon-size'),
     width: compVar(sizePrefix, 'icon-size'),
     height: compVar(sizePrefix, 'icon-size'),
     display: 'inline-flex',
@@ -324,7 +337,7 @@ export function ExtendedFab({
         disabled={disabled}
         onClick={onClick}
         className={className}
-        style={fabStyle}
+        style={{ ...fabStyle, ...style }}
         {...mergeProps(nativeProps, {
           onMouseEnter: () => !disabled && setHovered(true),
           onMouseLeave: () => {
@@ -346,10 +359,16 @@ export function ExtendedFab({
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: 'auto', opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
-              transition={springs.fastSpatial}
+              transition={
+                reducedMotion
+                  ? { duration: 0 }
+                  : { ...springs.fastSpatial, opacity: springs.fastEffects }
+              }
               style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}
             >
-              {label}
+              <span style={{ paddingInlineStart: compVar(sizePrefix, 'icon-label-space') }}>
+                {label}
+              </span>
             </motion.span>
           )}
         </AnimatePresence>

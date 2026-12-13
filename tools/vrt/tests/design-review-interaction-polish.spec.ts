@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { mkdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import catalog from '../../../packages/react/registry/docs-catalog.json' with { type: 'json' };
 import { storyUrl } from '../storybook-url';
 
@@ -7,7 +7,7 @@ for (const scheme of ['light', 'dark']) {
   for (const entry of catalog.entries.filter(
     (e) => e.registryType === 'registry:ui' && e.docs.publicIndex,
   )) {
-    test(`design review ${scheme} ${entry.slug}`, async ({ page, browserName }) => {
+    test(`design review ${scheme} ${entry.slug}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: scheme === 'light' ? 1000 : 320, height: 800 });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
@@ -23,9 +23,8 @@ for (const scheme of ['light', 'dark']) {
       );
       await expect(page.locator('#storybook-root > *').first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      await mkdir(`docs/review-assets/2026-11-14/${browserName}`, { recursive: true });
       await page.screenshot({
-        path: `docs/review-assets/2026-11-14/${browserName}/${entry.slug}-${scheme}.png`,
+        path: testInfo.outputPath(`${entry.slug}-${scheme}.png`),
         fullPage: true,
       });
       expect(errors).toEqual([]);
@@ -36,8 +35,7 @@ for (const scheme of ['light', 'dark']) {
 }
 
 for (const width of [320, 1000]) {
-  test(`review open overlays at ${width}px`, async ({ page, browserName }) => {
-    await mkdir(`docs/review-assets/2026-11-14/${browserName}`, { recursive: true });
+  test(`review open overlays at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 800 });
     for (const trigger of [
       'Date calendar',
@@ -74,14 +72,16 @@ for (const width of [320, 1000]) {
         .toBe('1');
       await page.screenshot({
         animations: 'disabled',
-        path: `docs/review-assets/2026-11-14/${browserName}/open-${trigger.replaceAll(' ', '-').toLowerCase()}-${width}.png`,
+        path: testInfo.outputPath(
+          `open-${trigger.replaceAll(' ', '-').toLowerCase()}-${width}.png`,
+        ),
       });
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }
   });
 }
-test('slider handles are centered on their tracks', async ({ page, browserName }) => {
+test('slider handles are centered on their tracks', async ({ page }) => {
   await page.goto(storyUrl('foundations-usability-review--controls', { reducedMotion: true }));
   const root = page.getByTestId('review-slider');
   await expect(root).toBeVisible();
@@ -94,7 +94,7 @@ test('slider handles are centered on their tracks', async ({ page, browserName }
   });
   expect(geometry).toBeLessThan(1);
 });
-test('clock selector is centered on the selected hour', async ({ page, browserName }) => {
+test('clock selector is centered on the selected hour', async ({ page }) => {
   await page.goto(storyUrl('foundations-usability-review--controls', { reducedMotion: true }));
   await page.getByRole('button', { name: 'Time 24 hour', exact: true }).click();
   await expect
@@ -110,7 +110,7 @@ test('clock selector is centered on the selected hour', async ({ page, browserNa
     )
     .toBeLessThan(1);
 });
-test('focused standard icons retain readable contrast', async ({ page, browserName }) => {
+test('focused standard icons retain readable contrast', async ({ page }) => {
   await page.goto(storyUrl('foundations-usability-review--controls', { reducedMotion: true }));
   await page.getByRole('button', { name: 'Date calendar', exact: true }).click();
   const previous = page.getByRole('button', { name: 'Previous month' });
