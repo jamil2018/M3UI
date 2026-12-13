@@ -121,8 +121,8 @@ Storybook actions use local demo state. I followed the initial review with a sep
 - The production build passed all 12 tasks. All 37 workspace checks passed, including 412 React tests and 79 automated accessibility tests. Lint reported warnings and no errors.
 - The final browser runs passed 325 Chromium checks, 161 Firefox checks and 161 WebKit checks. Chromium included the documentation, screenshot comparisons and browser accessibility suite. All three engines covered the component matrix and interaction tests.
 - The catalog matrix checks every public entry at 1000 px in light mode and 320 px in dark mode. Separate tests exercise keyboard use, reduced motion, intermediate animation frames, RTL and overlay positioning on representative components. The design review writes screenshots to Playwright's output directory to preserve historical captures.
-- Reviewed and refreshed 30 macOS visual baselines. The follow-up comparison passed. Linux screenshots and hosted CI were not run.
-- Strict parity and bundle checks passed. The React entry measured 219.5 KB raw and 50.3 KB gzip.
+- Reviewed and refreshed 30 macOS visual baselines. The follow-up comparison passed. Reviewed the [Linux screenshot run](https://github.com/jamil2018/M3UI/actions/runs/49097075532) for commit 4308efc and refreshed 29 of 63 baselines. The other 34 matched.
+- Strict parity and bundle checks passed. The React entry measured 219.9 KB raw and 50.4 KB gzip.
 - This review did not include physical touch devices, manual screen reader testing or human usability studies.
 
 ## Integration notes
